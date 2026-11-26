@@ -1,0 +1,558 @@
+/**
+ * ============================================================================
+ * MelDatePicker 样式文件
+ * ============================================================================
+ * 
+ * 兼容IE9+、移动端、PC端
+ * 
+ * @version 1.1.0
+ * @author MelDatePicker Team
+ * @create 2024-01-01
+ * @pubdate 2025-03-12
+ * ============================================================================
+ */
+
+/* ========== 容器基础样式 ========== */
+@charset "utf-8";
+.mel-dp-container {
+    width: 280px;
+    background: #fff;
+    border-radius: 4px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+    font-family: "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    /* IE9 不支持 opacity 动画，直接显示 */
+    opacity: 1;
+    /* 禁止文本选择 */
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+}
+
+/* ========== 头部样式 ========== */
+.mel-dp-header {
+    position: relative; /* 为绝对定位提供参考 */
+    *zoom: 1; /* IE6/7 hasLayout */
+    padding: 12px 40px; /* 左右留出箭头空间 */
+    text-align: center; /* 标题居中 */
+    /* 渐变背景 - IE9 使用 filter */
+    background: #667eea;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    filter: progid:DXImageTransform.Microsoft.gradient(startColorstr='#FF667EEA', endColorstr='#FF764BA2', GradientType=1);
+    border-radius: 4px 4px 0 0;
+    color: #fff;
+}
+
+/* 头部按钮 - 使用绝对定位 */
+.mel-dp-header-btn {
+    position: absolute;
+    top: 50%;
+    margin-top: -14px; /* 高度的一半，垂直居中 */
+    width: 28px;
+    height: 28px;
+    line-height: 28px;
+    text-align: center;
+    cursor: pointer;
+    border-radius: 3px;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.mel-dp-header-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+    /* IE9 透明度替代 */
+    background: #7d8fec\9; /* IE9 hack */
+}
+
+/* 左侧箭头 */
+.mel-dp-prev-year {
+    left: 10px;
+}
+
+.mel-dp-prev-month {
+    left: 40px;
+}
+
+/* 右侧箭头 */
+.mel-dp-next-month {
+    right: 40px;
+}
+
+.mel-dp-next-year {
+    right: 10px;
+}
+
+/* 头部标题 - 自动居中 */
+.mel-dp-header-title {
+    display: inline-block;
+    font-size: 15px;
+    font-weight: 500;
+    *display: inline; /* IE7 */
+    *zoom: 1; /* IE7 */
+}
+
+.mel-dp-year-btn,
+.mel-dp-month-btn {
+    cursor: pointer;
+    padding: 2px 8px;
+    border-radius: 3px;
+    display: inline-block;
+}
+
+.mel-dp-year-btn:hover,
+.mel-dp-month-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+    /* IE9 透明度替代 */
+    background: #7d8fec\9; /* IE9 hack */
+}
+
+/* ========== 主体样式 ========== */
+.mel-dp-body {
+    padding: 10px;
+}
+
+/* ========== 周标题 ========== */
+.mel-dp-weeks {
+    *zoom: 1;
+    margin-bottom: 5px;
+    border-bottom: 1px solid #f0f0f0;
+    padding-bottom: 8px;
+}
+
+.mel-dp-weeks:after {
+    content: "";
+    display: table;
+    clear: both;
+}
+
+.mel-dp-week {
+    float: left;
+    width: 36px;
+    margin: 0 1px;
+    text-align: center;
+    color: #999;
+    font-size: 13px;
+    height: 26px;
+    line-height: 26px;
+}
+
+.mel-dp-weekend {
+    color: #ff6b6b;
+}
+
+/* ========== 日期格子 ========== */
+.mel-dp-days {
+    *zoom: 1;
+}
+
+.mel-dp-days:after {
+    content: "";
+    display: table;
+    clear: both;
+}
+
+.mel-dp-day {
+    float: left;
+    width: 36px;
+    height: 36px;
+    line-height: 36px;
+    text-align: center;
+    cursor: pointer;
+    border-radius: 4px;
+    margin: 1px;
+    font-size: 14px;
+}
+
+.mel-dp-day:hover {
+    background: #f5f7fa;
+    color: #667eea;
+}
+
+/* 非本月日期 */
+.mel-dp-other-month {
+    color: #ccc;
+}
+
+/* 周末 */
+.mel-dp-weekend {
+    color: #ff6b6b;
+}
+
+.mel-dp-weekend:hover {
+    color: #ff6b6b;
+    background: #fff5f5;
+}
+
+/* 今天 */
+.mel-dp-today {
+    background: #f0f4ff;
+    color: #667eea;
+    font-weight: bold;
+}
+
+/* 选中日期 */
+.mel-dp-selected {
+    background: #667eea;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    filter: progid:DXImageTransform.Microsoft.gradient(startColorstr='#FF667EEA', endColorstr='#FF764BA2', GradientType=1);
+    color: #fff !important;
+}
+
+.mel-dp-selected:hover {
+    background: #5a6fd6;
+    background: linear-gradient(135deg, #5a6fd6 0%, #693d91 100%);
+    filter: progid:DXImageTransform.Microsoft.gradient(startColorstr='#FF5A6FD6', endColorstr='#FF693D91', GradientType=1);
+    color: #fff !important;
+}
+
+/* 禁用日期 */
+.mel-dp-disabled {
+    color: #ddd !important;
+    cursor: not-allowed;
+    background: none !important;
+}
+
+.mel-dp-disabled:hover {
+    background: none !important;
+    color: #ddd !important;
+}
+
+/* 移动端hover效果 */
+.mel-dp-hover {
+    background: #e8ecff !important;
+}
+
+/* ========== 底部按钮 ========== */
+.mel-dp-footer {
+    *zoom: 1;
+    padding: 10px;
+    border-top: 1px solid #f0f0f0;
+    background: #fafafa;
+    border-radius: 0 0 4px 4px;
+    text-align: right; /* 右对齐 */
+}
+
+.mel-dp-footer:after {
+    content: "";
+    display: table;
+    clear: both;
+}
+
+.mel-dp-btn {
+    display: inline-block;
+    padding: 6px 16px;
+    margin-left: 8px;
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 13px;
+    outline: none;
+    *display: inline; /* IE7 inline-block */
+    *zoom: 1; /* IE7 inline-block */
+}
+
+/* 清空按钮 */
+.mel-dp-btn-clear {
+    background: #fff;
+    border: 1px solid #d9d9d9;
+    color: #666;
+}
+
+.mel-dp-btn-clear:hover {
+    border-color: #667eea;
+    color: #667eea;
+}
+
+/* 今天按钮 */
+.mel-dp-btn-today {
+    background: #fff;
+    border: 1px solid #d9d9d9;
+    color: #666;
+}
+
+.mel-dp-btn-today:hover {
+    border-color: #667eea;
+    color: #667eea;
+}
+
+/* 确定按钮 */
+.mel-dp-btn-ok {
+    background: #667eea;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    filter: progid:DXImageTransform.Microsoft.gradient(startColorstr='#FF667EEA', endColorstr='#FF764BA2', GradientType=1);
+    color: #fff;
+    border: none;
+}
+
+.mel-dp-btn-ok:hover {
+    opacity: 0.9;
+    filter: alpha(opacity=90);
+}
+
+/* ========== 选择器样式 ========== */
+.mel-dp-selector {
+    padding: 10px;
+}
+
+.mel-dp-selector-header {
+    *zoom: 1;
+    padding: 10px 0;
+    margin-bottom: 10px;
+    border-bottom: 1px solid #f0f0f0;
+    text-align: center;
+}
+
+.mel-dp-selector-header:after {
+    content: "";
+    display: table;
+    clear: both;
+}
+
+.mel-dp-selector-title {
+    display: inline-block;
+    font-size: 15px;
+    font-weight: 500;
+    color: #333;
+}
+
+.mel-dp-selector-prev {
+    float: left;
+    width: 28px;
+    height: 28px;
+    line-height: 28px;
+    text-align: center;
+    cursor: pointer;
+    border-radius: 3px;
+    color: #667eea;
+    font-weight: bold;
+}
+
+.mel-dp-selector-next {
+    float: right;
+    width: 28px;
+    height: 28px;
+    line-height: 28px;
+    text-align: center;
+    cursor: pointer;
+    border-radius: 3px;
+    color: #667eea;
+    font-weight: bold;
+}
+
+.mel-dp-selector-prev:hover,
+.mel-dp-selector-next:hover {
+    background: #f5f7fa;
+}
+
+.mel-dp-selector-body {
+    *zoom: 1;
+}
+
+.mel-dp-selector-body:after {
+    content: "";
+    display: table;
+    clear: both;
+}
+
+.mel-dp-selector-item {
+    float: left;
+    width: 60px;
+    height: 40px;
+    line-height: 40px;
+    text-align: center;
+    cursor: pointer;
+    border-radius: 4px;
+    margin: 3px;
+}
+
+.mel-dp-selector-item:hover {
+    background: #f5f7fa;
+    color: #667eea;
+}
+
+.mel-dp-selector-item.mel-dp-selected {
+    background: #667eea;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    filter: progid:DXImageTransform.Microsoft.gradient(startColorstr='#FF667EEA', endColorstr='#FF764BA2', GradientType=1);
+    color: #fff;
+}
+
+/* ========== 响应式设计 ========== */
+
+/* 平板设备 */
+@media screen and (max-width: 768px) {
+    .mel-dp-container {
+        width: 300px;
+    }
+    
+    .mel-dp-day {
+        width: 38px;
+        height: 38px;
+        line-height: 38px;
+    }
+    
+    .mel-dp-week {
+        width: 38px;
+    }
+    
+    .mel-dp-selector-item {
+        width: 65px;
+        height: 44px;
+        line-height: 44px;
+    }
+}
+
+/* 移动端 */
+@media screen and (max-width: 480px) {
+    .mel-dp-container {
+        width: 100%;
+        max-width: 320px;
+        left: 50% !important;
+        margin-left: -160px;
+    }
+    
+    .mel-dp-header {
+        padding: 15px 12px;
+    }
+    
+    .mel-dp-header-btn {
+        width: 32px;
+        height: 32px;
+        line-height: 32px;
+        font-size: 18px;
+    }
+    
+    .mel-dp-header-title {
+        font-size: 16px;
+    }
+    
+    .mel-dp-day {
+        width: 40px;
+        height: 40px;
+        line-height: 40px;
+        font-size: 15px;
+    }
+    
+    .mel-dp-week {
+        width: 40px;
+    }
+    
+    .mel-dp-btn {
+        padding: 8px 20px;
+        font-size: 14px;
+    }
+    
+    .mel-dp-selector-item {
+        width: 70px;
+        height: 48px;
+        line-height: 48px;
+        font-size: 15px;
+    }
+}
+
+/* 小屏手机 */
+@media screen and (max-width: 360px) {
+    .mel-dp-container {
+        max-width: 280px;
+        margin-left: -140px;
+    }
+    
+    .mel-dp-day {
+        width: 34px;
+        height: 34px;
+        line-height: 34px;
+    }
+    
+    .mel-dp-week {
+        width: 34px;
+    }
+    
+    .mel-dp-selector-item {
+        width: 60px;
+        height: 42px;
+        line-height: 42px;
+    }
+}
+
+/* 高分辨率设备 */
+@media screen and (-webkit-min-device-pixel-ratio: 2),
+       screen and (min-resolution: 192dpi) {
+    .mel-dp-container {
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+    }
+}
+
+/* 触摸设备优化 */
+@media (hover: none) and (pointer: coarse) {
+    .mel-dp-day {
+        width: 40px;
+        height: 40px;
+        line-height: 40px;
+    }
+    
+    .mel-dp-week {
+        width: 40px;
+    }
+    
+    .mel-dp-header-btn {
+        width: 32px;
+        height: 32px;
+        line-height: 32px;
+    }
+    
+    .mel-dp-btn {
+        padding: 10px 24px;
+    }
+}
+
+/* 横屏模式 */
+@media screen and (max-height: 400px) and (orientation: landscape) {
+    .mel-dp-container {
+        width: 280px;
+    }
+    
+    .mel-dp-header {
+        padding: 8px 10px;
+    }
+    
+    .mel-dp-day {
+        width: 32px;
+        height: 32px;
+        line-height: 32px;
+    }
+    
+    .mel-dp-week {
+        width: 32px;
+    }
+    
+    .mel-dp-footer {
+        padding: 6px 10px;
+    }
+}
+
+/* ========== 打印样式 ========== */
+@media print {
+    .mel-dp-container {
+        display: none !important;
+    }
+}
+
+/* ========== 无障碍访问 ========== */
+.mel-dp-day:focus,
+.mel-dp-btn:focus,
+.mel-dp-header-btn:focus {
+    outline: 2px solid #667eea;
+    outline-offset: 1px;
+}
+
+/* 高对比度模式 */
+@media screen and (-ms-high-contrast: active) {
+    .mel-dp-container {
+        border: 2px solid;
+    }
+    
+    .mel-dp-selected {
+        border: 2px solid;
+    }
+}

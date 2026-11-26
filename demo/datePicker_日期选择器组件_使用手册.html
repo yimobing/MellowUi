@@ -1,542 +1,1969 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="description" content="MelDatePicker - 兼容IE9+的原生日期选择器插件">
-    <title>MelDatePicker 日期选择器插件 - 兼容IE9+/移动端/PC端</title>
-    <link type="text/css" rel="stylesheet" href="../src/components/datePicker/index.css">
-    <style>
-        * { box-sizing: border-box; }
-        body {
-            font-family: "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            margin: 0;
-            padding: 20px;
-        }
-        .container { max-width: 900px; margin: 0 auto; }
-        .header {
-            text-align: center;
-            padding: 40px 20px;
-            color: #fff;
-        }
-        .header h1 { font-size: 32px; margin: 0 0 10px 0; }
-        .header p { font-size: 16px; opacity: 0.9; margin: 0; }
-        .features {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 10px;
-            margin-top: 20px;
-        }
-        .feature-tag {
-            background: rgba(255, 255, 255, 0.2);
-            padding: 6px 14px;
-            border-radius: 20px;
-            font-size: 13px;
-            color: #fff;
-        }
-        .demo-section {
-            background: #fff;
-            border-radius: 12px;
-            padding: 30px;
-            margin-bottom: 20px;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-        }
-        .demo-section h2 {
-            font-size: 18px;
-            color: #333;
-            margin: 0 0 10px 0;
-            padding-bottom: 10px;
-            border-bottom: 2px solid #667eea;
-            display: inline-block;
-        }
-        .demo-section p { color: #666; font-size: 14px; margin: 0 0 20px 0; }
-        .demo-row {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 15px;
-            margin-bottom: 15px;
-        }
-        .demo-row:last-child { margin-bottom: 0; }
-        .form-group { display: flex; flex-direction: column; gap: 8px; }
-        .form-group label { font-size: 13px; color: #666; font-weight: 500; }
-        .form-control {
-            padding: 10px 14px;
-            border: 1px solid #e0e0e0;
-            border-radius: 6px;
-            font-size: 14px;
-            width: 200px;
-            transition: border-color 0.2s, box-shadow 0.2s;
-            outline: none;
-        }
-        .form-control:focus {
-            border-color: #667eea;
-            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
-        }
-        .form-control:hover { border-color: #999; }
-        .btn {
-            padding: 10px 20px;
-            border: none;
-            border-radius: 6px;
-            font-size: 14px;
-            cursor: pointer;
-            transition: all 0.2s;
-            outline: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .btn-primary {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: #fff;
-        }
-        .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
-        .btn-secondary {
-            background: #f5f5f5;
-            color: #666;
-            border: 1px solid #e0e0e0;
-        }
-        .btn-secondary:hover { background: #eee; }
-        .code-block {
-            background: #f8f9fa;
-            border: 1px solid #e9ecef;
-            border-radius: 6px;
-            padding: 15px;
-            margin-top: 15px;
-            overflow-x: auto;
-        }
-        .code-block pre {
-            margin: 0;
-            font-family: "Monaco", "Menlo", "Ubuntu Mono", monospace;
-            font-size: 13px;
-            line-height: 1.6;
-            color: #333;
-        }
-        .code-block code { color: #e83e8c; }
-        .result-display {
-            background: #f0f4ff;
-            border: 1px solid #d0e0ff;
-            border-radius: 6px;
-            padding: 10px 15px;
-            margin-top: 15px;
-            font-size: 14px;
-            color: #667eea;
-            min-height: 42px;
-        }
-        .result-display span { color: #333; }
-        .static-methods {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-            gap: 10px;
-            margin-top: 15px;
-        }
-        .method-item {
-            background: #f8f9fa;
-            border: 1px solid #e9ecef;
-            border-radius: 6px;
-            padding: 10px 12px;
-            font-size: 13px;
-        }
-        .method-item .name { color: #667eea; font-weight: 500; }
-        .method-item .value { color: #333; margin-top: 4px; }
-        @media screen and (max-width: 600px) {
-            body { padding: 10px; }
-            .header { padding: 30px 15px; }
-            .header h1 { font-size: 24px; }
-            .demo-section { padding: 20px 15px; }
-            .form-control { width: 100%; }
-            .btn { width: 100%; justify-content: center; }
-            .demo-row { flex-direction: column; align-items: stretch; }
-        }
-    </style>
-</head>
-<body>
-    <script>
-        (function() {
-            var ua = navigator.userAgent;
-            var isIE = ua.indexOf('MSIE') > -1;
-            var isIE11 = ua.indexOf('Trident') > -1 && ua.indexOf('rv:11.0') > -1;
-            if (isIE || isIE11) {
-                var version = isIE11 ? 11 : parseInt(ua.match(/MSIE (\d+)/)[1]);
-                if (version === 9) document.documentElement.className += ' ie9';
-                else if (version === 10) document.documentElement.className += ' ie10';
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1.0,minimum-scale=1.0,maximum-scale=1.0,user-scalable=no">
+        <meta name="format-detection" content="telephone=no,email=no,date=no,address=no">
+        <meta name="apple-mobile-web-app-status-bar-style" content="black">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="application-name" content="MelUi">
+        <meta name="applicable-device" content="pc,mobile">
+        <meta name="renderer" content="webkit">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+        <meta http-equiv="Cache-Control" content="no-transform">
+        <meta http-equiv="Cache-Control" content="no-siteapp">
+        <title>datePicker 日期选择器 · 使用手册</title>
+        <meta name="keywords" content="MelUi,datePicker,日期选择器,日历,日期范围,农历,前端组件">
+        <meta name="description" content="MelUi datePicker 日期选择器使用手册：参数、API、主题、农历、演示与常见问题。">
+        <!-- 代码高亮：深色主题，代码块底色由本页 CSS 统一，换主题只改这一行 -->
+        <!-- <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/highlight.js/11.3.1/styles/atom-one-dark.min.css">
+        <script src="https://cdn.bootcdn.net/ajax/libs/highlight.js/11.3.1/highlight.min.js"></script> -->
+
+        <link rel="stylesheet" href="style/highlight.atom-one-dark.min.css">
+        <script src="style/highlight.min.js"></script>
+
+        <!-- 本文档实际引入：测试期走源码，打包时替换为 ../dist 产物 -->
+        <link rel="stylesheet" href="../src/components/datePicker/index.css">
+        <script src="../src/components/datePicker/index.js"></script>
+    </head>
+    <body>
+
+                <style>
+            * { box-sizing: border-box; }
+            html, body { margin: 0; padding: 0; }
+            body {
+            background: #f5f7fa; color: #303133;
+            font: 14px/1.75 -apple-system, "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
             }
-        })();
-    </script>
-    
-    <div class="container">
-        <div class="header">
-            <h1>📅 MelDatePicker 日期选择器</h1>
-            <p>轻量级原生JS日期选择器插件，参考jeDate设计</p>
-            <div class="features">
-                <span class="feature-tag">✓ 兼容IE9+</span>
-                <span class="feature-tag">✓ 兼容Edge</span>
-                <span class="feature-tag">✓ 移动端适配</span>
-                <span class="feature-tag">✓ PC端适配</span>
-                <span class="feature-tag">✓ 多种触发方式</span>
-                <span class="feature-tag">✓ 零依赖</span>
-                <span class="feature-tag">✓ 丰富静态方法</span>
+            a { color: #409eff; text-decoration: none; }
+            a:hover { text-decoration: underline; }
+
+            /* ============ 左侧树 ============ */
+            #side {
+            position: fixed; left: 0; top: 0; bottom: 0; width: 254px;
+            background: #fff; border-right: 1px solid #e4e7ed; overflow-y: auto; z-index: 10;
+            }
+            #side .brand {
+            position: sticky; top: 0; background: #fff; z-index: 2;
+            padding: 16px 14px 12px; border-bottom: 1px solid #ebeef5;
+            }
+            #side .brand h1 { margin: 0; font-size: 15px; letter-spacing: .3px; }
+            #side .brand p { margin: 4px 0 0; font-size: 12px; color: #909399; }
+            #side .tree-all {
+            display: block; width: calc(100% - 24px); margin: 10px 12px 6px; padding: 4px 8px;
+            font-size: 12px; color: #606266; background: #f5f7fa; border: 1px solid #e4e7ed;
+            border-radius: 4px; cursor: pointer;
+            }
+            .tree { padding: 2px 12px 40px; font-size: 13px; }
+            .tree .node {
+            display: flex; align-items: center; padding: 5px 4px; border-radius: 4px;
+            cursor: pointer; color: #303133; font-weight: 600;
+            }
+            .tree .node:hover { background: #f2f6fc; }
+            .tree .node.is-on > a { color: #409eff; }
+            .tree .node .sign {
+            flex: 0 0 auto; width: 14px; height: 14px; line-height: 12px; text-align: center;
+            border: 1px solid #c0c4cc; border-radius: 2px; color: #909399;
+            font-size: 12px; font-weight: 400; margin-right: 7px; background: #fff;
+            }
+            .tree ul { list-style: none; margin: 2px 0 4px 10px; padding: 0 0 0 9px; border-left: 1px dashed #dcdfe6; }
+            .tree ul li { position: relative; padding: 3px 0; }
+            .tree ul li::before {
+            content: ""; position: absolute; left: -9px; top: 15px; width: 8px; border-top: 1px dashed #dcdfe6;
+            }
+            .tree ul a { color: #606266; }
+            .tree ul a:hover { color: #409eff; }
+            .tree ul li a { display: block; padding: 1px 6px; border-radius: 3px; }
+            .tree ul li.tree-sub {
+            margin: 6px 0 2px; padding: 2px 0 2px 2px;
+            color: #909399; font-size: 12px; font-weight: 600; cursor: default;
+            }
+            .tree ul li.tree-sub::before { display: none; }
+            .tbl .muted { color: #909399; font-size: 12px; font-weight: 400; }
+            .tree ul li.tree-parent { padding-right: 20px; }
+            .tree ul li.tree-parent > a { color: #303133; font-weight: 600; }
+            .tree ul li.tree-parent > .sign.sub-sign {
+                position: absolute;
+                right: 0;
+                top: 1px;
+                width: 18px;
+                height: 18px;
+                line-height: 16px;
+                text-align: center;
+                color: #303133;
+                font-size: 13px;
+                cursor: pointer;
+                background: #f0f2f5;
+                border: 1px solid #c0c4cc;
+                border-radius: 3px;
+                -webkit-user-select: none;
+                user-select: none;
+            }
+            .tree ul li.tree-parent > .sign.sub-sign:hover {
+                background: #ecf5ff;
+                border-color: #b3d8ff;
+                color: #409eff;
+            }
+            .tree ul ul { margin: 4px 0 2px 6px; padding-left: 8px; border-left: 1px dashed #dcdfe6; }
+            .tree ul ul li::before { left: -9px; }
+            .tree ul li.is-on { background: #ecf5ff; border-radius: 3px; }
+            .tree ul li.is-on a { color: #409eff; font-weight: 600; }
+
+            /* ============ 右侧悬浮导航 ============ */
+            #fnav {
+            position: fixed; right: 16px; top: 96px; width: 148px;
+            background: #fff; border: 1px solid #ebeef5; border-radius: 6px;
+            padding: 10px 12px; font-size: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.04);
+            }
+            #fnav b { display: block; font-size: 12px; color: #909399; font-weight: 400; margin-bottom: 6px; }
+            #fnav a { display: block; padding: 2px 0; color: #606266; }
+            #fnav a:hover { color: #409eff; }
+            #fnav a.is-on { color: #409eff; font-weight: 600; background: #ecf5ff; border-radius: 3px; padding-left: 4px; }
+            @media (max-width: 1380px) { #fnav { display: none; } }
+
+            /* ============ 主体 ============ */
+            #main { margin-left: 254px; padding: 26px 34px 96px; }
+            .wrap { max-width: 920px; }
+
+            .hero {
+            background: linear-gradient(135deg, #3a8ee6 0%, #409eff 45%, #66b1ff 100%);
+            color: #fff; border-radius: 10px; padding: 26px 28px; margin-bottom: 20px;
+            }
+            .hero h2 { margin: 0 0 6px; font-size: 24px; font-weight: 600; letter-spacing: .5px; }
+            .hero p { margin: 0; font-size: 13px; opacity: .92; }
+            .hero .chips { margin-top: 12px; }
+            .hero .chip {
+            display: inline-block; margin: 0 8px 6px 0; padding: 2px 10px; font-size: 12px;
+            background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.35); border-radius: 12px;
+            }
+
+            .sec {
+            background: #fff; border: 1px solid #ebeef5; border-radius: 8px;
+            padding: 20px 24px 24px; margin-bottom: 18px;
+            }
+            .sec > h2 {
+            margin: -20px -24px 20px; padding: 14px 18px;
+            background: #ecf5ff; border-left: 5px solid #409eff; border-bottom: 1px solid #d9ecff;
+            border-radius: 8px 8px 0 0;
+            font-size: 22px; font-weight: 700; letter-spacing: .5px; color: #1f3a5f;
+            display: flex; align-items: center;
+            }
+            .sec > h2 .no {
+            display: inline-block; width: 26px; height: 26px; line-height: 26px; text-align: center;
+            margin-right: 10px; border-radius: 50%; background: #409eff; color: #fff;
+            font-size: 13px; font-weight: 600; flex: 0 0 auto;
+            }
+            h3 {
+            margin: 26px 0 10px; padding: 6px 10px 6px 12px;
+            border-left: 3px solid #a0cfff; border-radius: 0 4px 4px 0;
+            background: #f7fbff;
+            font-size: 17px; font-weight: 600; color: #1f2d3d;
+            }
+            h3 .dot { color: #409eff; margin-right: 6px; }
+            h4 { margin: 16px 0 8px; font-size: 14px; color: #606266; }
+            .sub { margin: -6px 0 12px; font-size: 13px; color: #909399; }
+            p { margin: 8px 0; }
+            .lead { color: #606266; }
+
+            /* 表格 */
+            .tbl { width: 100%; border-collapse: collapse; margin: 10px 0 4px; font-size: 13px; }
+            .tbl th, .tbl td { border: 1px solid #ebeef5; padding: 7px 10px; text-align: left; vertical-align: top; }
+            .tbl th { background: #f5f7fa; color: #606266; font-weight: 600; white-space: nowrap; }
+            .tbl tr:nth-child(even) td { background: #fbfdff; }
+            .tbl td code, .tbl th code { background: #f2f6fc; }
+            code {
+            font-family: Consolas, Monaco, "Courier New", monospace; font-size: 12.5px;
+            background: #f2f6fc; color: #c7254e; padding: 1px 5px; border-radius: 3px;
+            }
+
+            /* 提示条 */
+            .tip, .note, .ok {
+            border-left: 4px solid #f56c6c; background: #fef0f0; color: #606266;
+            padding: 9px 14px; border-radius: 4px; margin: 12px 0; font-size: 13px;
+            }
+            .tip b { color: #f56c6c; }
+            .note { border-left-color: #e6a23c; background: #fdf6ec; }
+            .note b { color: #e6a23c; }
+            .ok { border-left-color: #67c23a; background: #f0f9eb; }
+            .ok b { color: #67c23a; }
+
+            /* 静态代码块（不执行） */
+            pre.code, pre.demo-code {
+            margin: 10px 0; padding: 14px 16px; border-radius: 6px; overflow: auto;
+            background: #1e2430; color: #dfe6f3;
+            font: 13px/1.72 Consolas, Monaco, "Courier New", monospace;
+            -moz-tab-size: 4; tab-size: 4;
+            }
+            pre.code code, pre.demo-code code { background: transparent; color: inherit; padding: 0; font-size: inherit; }
+            pre.code .hljs, pre.demo-code .hljs { background: transparent !important; padding: 0 !important; }
+
+            /* 演示卡 */
+            .demo { border: 1px solid #ebeef5; border-radius: 8px; margin: 16px 0; overflow: hidden; background: #fff; }
+            .demo-h {
+            padding: 9px 14px; background: #f5f7fa; border-bottom: 1px solid #ebeef5;
+            font-size: 13px; font-weight: 600; color: #303133;
+            }
+            .demo-h .tag {
+            float: right; font-weight: 400; font-size: 12px; color: #909399;
+            background: #fff; border: 1px solid #e4e7ed; border-radius: 10px; padding: 0 8px;
+            }
+            .demo-live { padding: 16px 16px 14px; background: #fbfdff; border-bottom: 1px dashed #ebeef5; font-size: 13px; }
+            .demo-group {
+            margin: 22px 0 10px; padding: 0 10px 12px;
+            background: #fafbfc; border: 1px solid #e4e7ed; border-radius: 6px;
+            }
+            .demo-group-h {
+            margin: 0 -10px 10px; padding: 9px 14px;
+            background: #f0f2f5; border-bottom: 1px solid #e4e7ed; border-radius: 6px 6px 0 0;
+            font-size: 14px; font-weight: 600; color: #606266; letter-spacing: .5px;
+            }
+            .demo-live input[type="text"] {
+            width: 190px; height: 32px; padding: 0 9px; font-size: 13px; color: #303133;
+            border: 1px solid #dcdfe6; border-radius: 4px; background: #fff; outline: none;
+            }
+            .demo-live input[type="text"]:focus { border-color: #409eff; }
+            .demo-live .btn {
+            display: inline-block; height: 30px; padding: 0 12px; margin-left: 6px;
+            font-size: 13px; color: #606266; background: #fff; border: 1px solid #dcdfe6;
+            border-radius: 4px; cursor: pointer;
+            }
+            .demo-live .btn:hover { color: #409eff; border-color: #c6e2ff; background: #ecf5ff; }
+            .api-line { display: flex; align-items: center; flex-wrap: wrap; padding: 5px 0; border-bottom: 1px dashed #ebeef5; }
+            .api-line:last-child { border-bottom: 0; }
+            .api-line code {
+            display: inline-block; min-width: 230px; margin-right: 10px;
+            background: #f2f6fc; color: #303133; padding: 2px 8px; border-radius: 3px;
+            font-size: 12px;
+            }
+            .api-out { color: #67c23a; font-size: 12px; margin-left: 10px; }
+            .api-out.is-err { color: #f56c6c; }
+            .demo-live .out { display: inline-block; margin-left: 10px; color: #909399; }
+            .demo-err { margin: 0; padding: 8px 14px; color: #f56c6c; background: #fef0f0; font-size: 12px; }
+            .demo .demo-code { margin: 0; border-radius: 0; }
+            .demo .demo-code + .demo-pad { padding: 0; }
+
+            /* 返回顶部 */
+            #toTop {
+            position: fixed; right: 22px; bottom: 26px; width: 40px; height: 40px; line-height: 40px;
+            text-align: center; background: #fff; border: 1px solid #e4e7ed; border-radius: 50%;
+            color: #409eff; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.08);
+            font-size: 16px; display: none; z-index: 20;
+            }
+            #toTop.show { display: block; }
+
+            .demo-live .mini { display: inline-block; vertical-align: top; margin: 0 18px 12px 0; }
+            .demo-live .mini > .lbl { display: block; font-size: 12px; color: #909399; margin-bottom: 4px; }
+            .demo-live .log {
+            display: block; margin-top: 8px; padding: 6px 10px; min-height: 20px;
+            background: #fff; border: 1px dashed #dcdfe6; border-radius: 4px;
+            color: #606266; font-size: 12px; line-height: 1.6; white-space: pre-wrap;
+            }
+
+            @media (max-width: 980px) {
+            #side { display: none; }
+            #main { margin-left: 0; padding: 18px 14px 80px; }
+            }
+
+        </style>
+        <div id="side">
+            <div class="brand">
+                <h1>datePicker 日期选择器</h1>
+                <p>v2.3.6 · 使用手册</p>
+            </div>
+            <button class="tree-all" id="treeAll">全部折叠</button>
+            <div class="tree" id="tree">
+                <div class="node" data-g="g1"><span class="sign">−</span><a href="#s1">一、概览</a></div>
+
+                <ul id="g1">
+                    <li><a href="#s1-1">1.1 它是什么</a></li>
+                    <li><a href="#s1-2">1.2 兼容性</a></li>
+                </ul>
+
+                <div class="node" data-g="g2"><span class="sign">−</span><a href="#s2">二、快速上手</a></div>
+
+                <ul id="g2">
+                    <li><a href="#s2-1">2.1 引入方式</a></li>
+                    <li><a href="#s2-2">2.2 快速调用</a></li>
+                    <li><a href="#s2-3">2.3 四种调用方式</a></li>
+                    <li><a href="#s2-4">2.4 el 的写法</a></li>
+                    <li><a href="#s2-5">2.5 配置项 options</a></li>
+                </ul>
+
+                <div class="node" data-g="g4"><span class="sign">−</span><a href="#s4">三、配置项 options</a></div>
+
+                <ul id="g4">
+                    <li><a href="#s4-1">3.1 基础与绑定</a></li>
+                    <li><a href="#s4-2">3.2 范围与时间</a></li>
+                    <li><a href="#s4-3">3.3 限制与快捷</a></li>
+                    <li><a href="#s4-4">3.4 外观与层级</a></li>
+                    <li><a href="#s4-5">3.5 回调</a></li>
+                    <li><a href="#s4-6">3.6 农历口径</a></li>
+                </ul>
+
+                <div class="node" data-g="g8"><span class="sign">−</span><a href="#s3">3.7 格式与形态</a></div>
+
+                <ul id="g8">
+                    <li><a href="#s3-1">3.7.1 token 对照</a></li>
+                    <li><a href="#s3-2">3.7.2 形态由 type 决定</a></li>
+                    <li><a href="#s3-3">3.7.3 时间列由 showTime</a></li>
+                    <li><a href="#s3-4">3.7.4 解析宽容度</a></li>
+                </ul>
+
+                <div class="node" data-g="g5"><span class="sign">−</span><a href="#s5">四、API 函数</a></div>
+
+                <ul id="g5">
+                    <li><a href="#s5-1">4.1 先看怎么调</a></li>
+                    <li><a href="#s5-2">4.2 实例方法</a></li>
+                    <li><a href="#s5-3">4.3 静态方法</a></li>
+                    <li><a href="#s5-4">4.4 动手试</a></li>
+                </ul>
+
+                <div class="node" data-g="g6"><span class="sign">−</span><a href="#s6">五、常见问题</a></div>
+
+                <ul id="g6">
+                    <li><a href="#s6-1">5.1 参数类</a></li>
+                    <li><a href="#s6-2">5.2 交互类</a></li>
+                    <li><a href="#s6-3">5.3 数据类</a></li>
+                </ul>
+
+                <div class="node" data-g="g7"><span class="sign">−</span><a href="#s7">六、演示示例</a></div>
+
+                <ul id="g7">
+                    <li><a href="#demo-d-multi">01 一次绑定多个</a></li>
+                    <li><a href="#demo-d-trigger">02 触发方式</a></li>
+                    <li><a href="#demo-d-cc">03 免确认模式</a></li>
+                    <li><a href="#demo-d-theme">04 主题换色（theme）</a></li>
+                    <li><a href="#demo-d-type">05 常规选择（type）</a></li>
+                    <li><a href="#demo-d-week">06 周选择</a></li>
+                    <li><a href="#demo-d-quarter">07 季度选择</a></li>
+                    <li><a href="#demo-d-time">08 时间列（showTime）</a></li>
+                    <li class="tree-parent"><a href="#demo-g-range">09 时间范围选择</a><span class="sign sub-sign">−</span>
+                        <ul>
+                            <li><a href="#demo-d-range">09.1 范围：年月日</a></li>
+                            <li><a href="#demo-d-range-month">09.2 范围：年月</a></li>
+                            <li><a href="#demo-d-range-sep">09.3 分隔符</a></li>
+                            <li><a href="#demo-d-range-time">09.4 范围 + 时间</a></li>
+                            <li><a href="#demo-d-range-tip">09.5 未选全提示</a></li>
+                        </ul>
+                    </li>
+                    <li><a href="#demo-d-short">10 快捷选项（shortcut）</a></li>
+                    <li><a href="#demo-d-lunar">11 农历与干支（festival）</a></li>
+                    <li><a href="#demo-d-limit">12 日期限制</a></li>
+                    <li><a href="#demo-d-cb">13 回调</a></li>
+                    <li><a href="#demo-d-toggle">14 toggle 联动（toggle）</a></li>
+                    <li><a href="#demo-d-inline">15 内嵌常显</a></li>
+                    <li><a href="#demo-d-single">16 单面板范围</a></li>
+                    <li><a href="#demo-d-fixed">17 底部固定</a></li>
+                    <li><a href="#demo-d-disp">18 显示与存储（displayFormat）</a></li>
+                    <li><a href="#demo-d-link">19 双框联动（link）</a></li>
+                    <li><a href="#demo-d-input">20 手输解析（validate）</a></li>
+                    <li><a href="#demo-d-granular">21 时间粒度</a></li>
+                </ul>
             </div>
         </div>
 
-        <!-- 演示1: 两种调用方式 -->
-        <div class="demo-section">
-            <h2>方式一：两种调用方式</h2>
-            <p>支持 new MelDatePicker() 和 MelDatePicker() 两种方式</p>
-            <div class="demo-row">
-                <div class="form-group">
-                    <label for="demo1-1">new MelDatePicker() 方式</label>
-                    <input type="text" id="demo1-1" class="form-control" placeholder="点击选择日期">
-                </div>
-                <div class="form-group">
-                    <label for="demo1-2">MelDatePicker() 工厂模式</label>
-                    <input type="text" id="demo1-2" class="form-control" placeholder="点击选择日期">
-                </div>
-            </div>
-            <div class="code-block">
-                <pre><code>// 方式1：构造函数调用
-var picker1 = new MelDatePicker('#demo1-1', { format: 'yyyy-MM-dd' });
-
-// 方式2：工厂模式（无需new关键字）
-var picker2 = MelDatePicker('#demo1-2', { format: 'yyyy-MM-dd' });</code></pre>
-            </div>
+        <div id="fnav">
+            <b>本页导航</b>
+            <a href="#s1">一、概览</a>
+            <a href="#s2">二、快速上手</a>
+            <a href="#s4">三、配置项 options</a>
+            <a href="#s5">四、API 函数</a>
+            <a href="#s6">五、常见问题</a>
+            <a href="#s7">六、演示示例</a>
         </div>
 
-        <!-- 演示2: ID选择器 -->
-        <div class="demo-section">
-            <h2>方式二：ID选择器触发</h2>
-            <p>通过元素ID初始化，点击输入框即可弹出日期选择器</p>
-            <div class="demo-row">
-                <div class="form-group">
-                    <label for="demo2">选择日期</label>
-                    <input type="text" id="demo2" class="form-control" placeholder="点击选择日期">
-                </div>
-            </div>
-            <div class="code-block">
-                <pre><code>MelDatePicker('#demo2', {
-    format: 'yyyy-MM-dd',
-    minDate: '2020-01-01',
-    maxDate: '2030-12-31'
-});</code></pre>
-            </div>
-        </div>
+        <div id="main"><div class="wrap">
 
-        <!-- 演示3: Class选择器批量触发 -->
-        <div class="demo-section">
-            <h2>方式三：Class选择器批量触发</h2>
-            <p>一个实例可以绑定多个相同class的元素</p>
-            <div class="demo-row">
-                <div class="form-group">
-                    <label>开始日期</label>
-                    <input type="text" class="demo-class" placeholder="点击选择开始日期">
-                </div>
-                <div class="form-group">
-                    <label>结束日期</label>
-                    <input type="text" class="demo-class" placeholder="点击选择结束日期">
-                </div>
-                <div class="form-group">
-                    <label>截止日期</label>
-                    <input type="text" class="demo-class" placeholder="点击选择截止日期">
-                </div>
-            </div>
-            <div class="code-block">
-                <pre><code>MelDatePicker('.demo-class', { format: 'yyyy-MM-dd' });</code></pre>
-            </div>
-        </div>
-
-        <!-- 演示4: data-trigger按钮触发 -->
-        <div class="demo-section">
-            <h2>方式四：data-trigger 按钮触发</h2>
-            <p>在input上添加 data-trigger 属性绑定按钮ID，点击按钮触发</p>
-            <div class="demo-row">
-                <div class="form-group">
-                    <label for="demo4-input">出生日期</label>
-                    <input type="text" id="demo4-input" class="form-control" placeholder="点击按钮选择" data-trigger="demo4-btn" readonly>
-                </div>
-                <button type="button" id="demo4-btn" class="btn btn-primary">📅 选择日期</button>
-            </div>
-            <div class="code-block">
-                <pre><code>&lt;input type="text" id="demo4-input" data-trigger="demo4-btn" readonly&gt;
-&lt;button id="demo4-btn"&gt;选择日期&lt;/button&gt;
-
-&lt;script&gt;
-MelDatePicker('#demo4-input', { inputTrigger: false });
-&lt;/script&gt;</code></pre>
-            </div>
-        </div>
-
-        <!-- 演示5: inputTrigger参数 -->
-        <div class="demo-section">
-            <h2>方式五：inputTrigger 参数</h2>
-            <p>按钮触发模式下，inputTrigger 控制输入框是否也能触发</p>
-            <div class="demo-row">
-                <div class="form-group">
-                    <label>inputTrigger: true（输入框+按钮都能触发）</label>
-                    <div class="demo-row" style="margin-top:8px;">
-                        <input type="text" id="demo5-1-input" class="form-control" placeholder="输入框或按钮都可触发" data-trigger="demo5-1-btn" readonly>
-                        <button type="button" id="demo5-1-btn" class="btn btn-secondary">📅</button>
+                <div class="hero">
+                    <h2>datePicker 日期选择器</h2>
+                    <p>一个输入框，点开就能挑日期、挑月份、挑年份、挑时间；也能做范围选择（双面板或单面板）、左侧快捷菜单、农历节气干支，还能内嵌常显或贴底固定。</p>
+                    <div class="chips">
+                        <span class="chip">IE9+</span>
+                        <span class="chip">无 jQuery</span>
+                        <span class="chip">零依赖</span>
+                        <span class="chip">v2.3.6</span>
                     </div>
                 </div>
-                <div class="form-group">
-                    <label>inputTrigger: false（仅按钮触发）</label>
-                    <div class="demo-row" style="margin-top:8px;">
-                        <input type="text" id="demo5-2-input" class="form-control" placeholder="只能按钮触发" data-trigger="demo5-2-btn" readonly>
-                        <button type="button" id="demo5-2-btn" class="btn btn-secondary">📅</button>
+
+                <!-- ==================== 一、概览 ==================== -->
+                <div class="sec" id="s1">
+                    <h2><span class="no">一</span>概览</h2>
+
+                    <h3 id="s1-1"><span class="dot">·</span>1.1 它是什么</h3>
+                    <p class="lead">datePicker 是 MelUi 框架里的日期选择器组件。它只负责“日期这件事”：把值写进你给的输入框、按 <code>format</code> 输出字符串，并把用户的操作通过回调告诉你。页面布局、按钮外观、表单校验都不归它管。</p>
+                    <table class="tbl">
+                        <tr><th style="width:150px">能力</th><th>说明</th></tr>
+                        <tr><td>常规选择（面板的形态）</td><td><code>type</code> 选 <code>date</code>（年月日选择，默认）/ <code>month</code>（年月选择）/ <code>year</code>（年份选择）/ <code>time</code>（时分秒选择）/ <code>week</code>（周选择）/ <code>quarter</code>（季度选择）</td></tr>
+                        <tr><td>时间列</td><td><code>showTime:true</code> 时日历下方出现时/分/秒列，列数由 <code>format</code> 里的时间 token 决定</td></tr>
+                        <tr><td>范围选择</td><td><code>range:true</code> 双面板，左早右晚，倒序选择自动对调，输出用 <code>rangeSeparator</code> 连接；<code>doubleCalendar:false</code> 改成单面板</td></tr>
+                        <tr><td>快捷菜单</td><td><code>shortcut</code> 在面板左侧生成“一周 / 一个月 / 三个月 / 一年”这类预设项</td></tr>
+                        <tr><td>农历节气</td><td><code>festival:true</code> 在日格下方显示农历日 / 节气 / 节日；干支年、干支月的换法可配置</td></tr>
+                        <tr><td>主题</td><td><code>theme</code> 内置 blue / green / red，也可传 <code>{ bgColor, accentColor, lightColor }</code> 自定义</td></tr>
+                        <tr><td>内嵌常显</td><td><code>isShow:false</code> 面板固定在页面上，不弹层、不关闭</td></tr>
+                        <tr><td>底部固定</td><td><code>fixed:true</code> 弹层贴屏幕底部、宽度占满，移动端当底部抽屉用</td></tr>
+                        <tr><td>出口</td><td><code>melDate(...)</code> 快捷函数、<code>MelUi.DatePicker</code> 构造器。全局对象大小写 <code>MelUi</code> / <code>melui</code> 通用，构造器 <code>DatePicker</code> / <code>datePicker</code> / <code>datepicker</code> 通用，任意组合都返回同一个实例</td></tr>
+                    </table>
+
+                    <h3 id="s1-2"><span class="dot">·</span>1.2 兼容性</h3>
+                    <ul>
+                        <li>浏览器：IE9+、Chrome、Firefox、Safari、Edge；不依赖 jQuery、不依赖 ES5 以上新语法（全 <code>var</code> + IIFE）。</li>
+                        <li>样式：没有用 CSS 变量（IE9 不支持），主题色由 JS 算好写成内联色，所以换肤不需要改 CSS 文件。</li>
+                        <li>触摸：移动端 <code>touchend</code> 与 <code>click</code> 双触发做了 400ms 去抖，不会点一下开两次。</li>
+                        <li>农历数据：内置 1900–2049 年的农历表，超出范围返回 <code>null</code>，不显示农历行。</li>
+                    </ul>
+                </div>
+
+                <!-- ==================== 二、快速上手 ==================== -->
+                <div class="sec" id="s2">
+                    <h2><span class="no">二</span>快速上手</h2>
+
+                    <h3 id="s2-1"><span class="dot">·</span>2.1 引入方式</h3>
+                    <p>组件只有两个文件：<code>index.js</code> 与 <code>index.css</code>。打包后按使用方式三选一：</p>
+                    <h4>完整引入（框架整包，已含 dialog、table 等全部组件）</h4>
+                    <pre class="code"><code>&lt;link rel="stylesheet" href="../dist/melui.min.css"&gt;
+&lt;script src="../dist/melui.min.js"&gt;&lt;/script&gt;</code></pre>
+                    <h4>单独引入本组件（只想带日期选择器）</h4>
+                    <pre class="code"><code>&lt;link rel="stylesheet" href="../dist/datePicker/datePicker.css"&gt;
+&lt;script src="../dist/datePicker/datePicker.js"&gt;&lt;/script&gt;</code></pre>
+                    <h4>模块化引入（import，交给 rollup / webpack 打包）</h4>
+                    <pre class="code"><code>// 只要日期选择器
+import '../src/components/datePicker/index.js';
+import '../src/components/datePicker/index.css';
+
+// 整包（框架 src/index.js 里已经逐个 import 了各组件）
+import '../src/index.js';
+import '../dist/melui.min.css';</code></pre>
+                    <p>组件文件本身是 IIFE，末尾把 <code>melDate</code> / <code>MelUi.DatePicker</code> 挂在 <code>window</code> 上，所以 <b>import 的作用是把它拉进打包图</b>，在模块里照样直接写 <code>melDate('#q1', options)</code>，不需要 <code>import melDate from ...</code>。若你的构建另做了 ESM 导出，就按导出名用，别和全局写法混着来。</p>
+                    <p>上面三种方式都挂出 <code>window.melDate</code> 与 <code>MelUi.DatePicker</code>，用哪个都行，但不要同时引两遍。</p>
+                    <p><b>大小写别名：</b>全局对象同时挂在 <code>window.MelUi</code> 和 <code>window.melui</code>，两者是<b>同一个对象</b>，前缀写大写或小写都行；构造器又同时挂在 <code>DatePicker</code> / <code>datePicker</code> / <code>datepicker</code> 三个属性上，也是<b>同一个构造器</b>。所以 <code>MelUi.DatePicker</code>、<code>MelUi.datePicker</code>、<code>MelUi.datepicker</code>、<code>melui.DatePicker</code>、<code>melui.datePicker</code>、<code>melui.datepicker</code> 六种组合全通用，快速调用时不用为了按 Shift 切大小写。别名只是多挂属性，<code>instanceof</code>、静态方法（<code>format/parse/lunar…</code>）在哪个名字上都一致。</p>
+                    <div class="note"><b>本文档页面例外：</b>写这份手册时还没打包，所以下面页面里实际引的是源码路径 <code>../src/components/datePicker/index.css</code> 与 <code>../src/components/datePicker/index.js</code>。打包时在 <code>rollup.config.js</code> 里把这两行替换成上面的产物路径即可。</div>
+
+                    <h3 id="s2-2"><span class="dot">·</span>2.2 快速调用</h3>
+                    <p>六种写法，选一种就能用，返回值都是同一个 <code>DatePicker</code> 实例：</p>
+                    <pre class="code"><code>melDate(options)                     // 配置对象里带 el
+melDate(el, options)                 // 先给元素，再给配置
+MelUi.DatePicker(options)            // 构造器，不写 new 也能用
+new MelUi.DatePicker(options)        // 标准 new 写法
+melui.datePicker(options)            // 全局对象小写 + datePicker，同一个构造器（MelUi. 前缀同效）
+melui.datepicker(options)            // 全小写，不用按 Shift（MelUi.DatePicker 也同效）</code></pre>
+                    <p>对应到实际代码就是下面四个框，点开都能用：</p>
+
+                    <div class="demo">
+                        <div class="demo-h">① melDate(options)<span class="tag">可操作</span></div>
+                        <div class="demo-live"><input type="text" id="q1" placeholder="melDate({ el: '#q1' })"></div>
+                        <pre class="demo-code"><code>melDate({ el: '#q1' });</code></pre>
                     </div>
-                </div>
-            </div>
-            <div class="code-block">
-                <pre><code>MelDatePicker('#demo5-1-input', { inputTrigger: true });  // 输入框和按钮都能触发
-MelDatePicker('#demo5-2-input', { inputTrigger: false }); // 只能按钮触发</code></pre>
-            </div>
-        </div>
 
-        <!-- 演示6: 默认日期 -->
-        <div class="demo-section">
-            <h2>方式六：defaultDate 默认日期</h2>
-            <p>设置输入框的默认日期值</p>
-            <div class="demo-row">
-                <div class="form-group">
-                    <label for="demo6-1">默认今天</label>
-                    <input type="text" id="demo6-1" class="form-control" placeholder="点击选择">
-                </div>
-                <div class="form-group">
-                    <label for="demo6-2">默认指定日期</label>
-                    <input type="text" id="demo6-2" class="form-control" placeholder="点击选择">
-                </div>
-            </div>
-            <div class="code-block">
-                <pre><code>MelDatePicker('#demo6-1', { defaultDate: new Date() });
-MelDatePicker('#demo6-2', { defaultDate: '2024-06-15' });</code></pre>
-            </div>
-        </div>
+                    <div class="demo">
+                        <div class="demo-h">② melDate(el, options)<span class="tag">可操作</span></div>
+                        <div class="demo-live"><input type="text" id="q2" placeholder="只到月份"></div>
+                        <pre class="demo-code"><code>melDate('#q2', { format: 'yyyy-MM' });</code></pre>
+                    </div>
 
-        <!-- 演示7: 回调函数 -->
-        <div class="demo-section">
-            <h2>方式七：回调函数</h2>
-            <p>监听选择事件，获取选中的日期</p>
-            <div class="demo-row">
-                <div class="form-group">
-                    <label for="demo7">选择日期</label>
-                    <input type="text" id="demo7" class="form-control" placeholder="点击选择">
+                    <div class="demo">
+                        <div class="demo-h">③ MelUi.DatePicker(options)（不带 new）<span class="tag">可操作</span></div>
+                        <div class="demo-live"><input type="text" id="q3" placeholder="MelUi.DatePicker({ el: '#q3' })"></div>
+                        <pre class="demo-code"><code>MelUi.DatePicker({ el: '#q3' });</code></pre>
+                    </div>
+
+                    <div class="demo">
+                        <div class="demo-h">④ new MelUi.DatePicker(options)<span class="tag">可操作</span></div>
+                        <div class="demo-live"><input type="text" id="q4" placeholder="new MelUi.DatePicker({ el: '#q4' })"></div>
+                        <pre class="demo-code"><code>new MelUi.DatePicker({ el: '#q4' });</code></pre>
+                    </div>
+
+                    <div class="note"><b>绑定后输入框会自动变只读：</b>组件会给 <code>input / textarea</code> 加上 <code>readonly="readonly"</code>（<code>readOnly</code> 默认 <code>true</code>），避免用户手输一半、面板又开着。想允许手输/粘贴，显式传 <code>readOnly:false</code>；传了之后还会把元素上旧的 <code>readonly</code> 摘掉。</div>
+                    <div class="tip"><b>disabled 的框不要绑：</b>元素带 <code>disabled</code> 或 <code>data-disabled="true"</code> 时，点击和 <code>show()</code> 都不会打开面板（这套判断是运行时做的，动态启停用也能立刻生效）。真需要“暂时不能选但还要显示值”，用 <code>disabledDate</code> 或自己调 <code>hide()</code>。</div>
+
+                    <h3 id="s2-3"><span class="dot">·</span>2.3 四种调用方式说明</h3>
+                    <p>上面四行不是四种组件，是同一个构造器的四种入口，效果完全一样，返回值都是实例，后面调实例方法用的就是它。</p>
+                    <table class="tbl">
+                        <tr><th style="width:210px">写法</th><th style="width:250px">例子</th><th>适合什么场景</th></tr>
+                        <tr><td>单参数 <code>melDate(options)</code></td><td><code>melDate({ el: '#dp1' })</code></td><td>最常用。所有配置塞进一个对象，<code>el</code> 写在对象里。</td></tr>
+                        <tr><td>双参数 <code>melDate(el, options)</code></td><td><code>melDate('#dp1', { format: 'yyyy-MM' })</code></td><td>沿用老习惯“先给元素再给配置”，其余配置照旧。</td></tr>
+                        <tr><td><code>MelUi.DatePicker(options)</code></td><td><code>MelUi.DatePicker({ el: '#dp1' })</code></td><td>不写 <code>new</code> 也行，内部会自己补实例，结果一样。</td></tr>
+                        <tr><td><code>new MelUi.DatePicker(options)</code></td><td><code>new MelUi.DatePicker({ el: '#dp1' })</code></td><td>把它当普通构造器用，适合在类/模块里持有实例。</td></tr>
+                    </table>
+                    <div class="ok"><b>记一句就够：</b>不管哪种写法，给元素就对了；给元素和配置两个参数也认；只给配置对象时，<code>el</code> 写在对象里。</div>
+
+                    <h3 id="s2-4"><span class="dot">·</span>2.4 el 的四种写法</h3>
+                    <table class="tbl">
+                        <tr><th style="width:170px">写法</th><th style="width:230px">例子</th><th>说明</th></tr>
+                        <tr><td>ID 选择器</td><td><code>el: '#dp1'</code></td><td>只找一个元素，找不到直接抛错 <code>未找到绑定元素</code>。</td></tr>
+                        <tr><td>任意 CSS 选择器</td><td><code>el: '.js-date'</code></td><td>命中多个就批量绑定，每个元素各自独立开面板、各自存值。</td></tr>
+                        <tr><td>DOM 元素</td><td><code>el: document.getElementById('dp1')</code></td><td>已经把元素拿到手时用，最省事。</td></tr>
+                        <tr><td>类数组</td><td><code>el: document.querySelectorAll('.js-date')</code></td><td>NodeList / jQuery 对象 / 数组都行，内部转成数组逐个绑定。</td></tr>
+                    </table>
+                    <div class="tip"><b>注意：</b>同一个元素重复绑定会自动销毁上一个实例，不会叠两个面板；内嵌模式（<code>isShow:false</code>）绑多个元素时会按元素拆成多个子实例，各管一块面板。</div>
+
+                    <div class="demo">
+                        <div class="demo-h">一次绑定多个（class 选择器）<span class="tag">可操作</span></div>
+                        <div class="demo-live">
+                            <input type="text" class="quick-multi" placeholder="三个框共用一套配置">
+                            <input type="text" class="quick-multi" placeholder="各自独立取值">
+                            <input type="text" class="quick-multi" placeholder="互不影响">
+                        </div>
+                        <pre class="demo-code"><code>// 一个 class 命中三个输入框，一次性全部绑好
+melDate('.quick-multi', { format: 'yyyy-MM-dd' });</code></pre>
+                    </div>
+
+                    <h3 id="s2-5"><span class="dot">·</span>2.5 配置项 options</h3>
+                    <p>第二个参数（或对象里的字段）就是配置项，所有配置都有默认值，只有 <code>el</code> 必填。<b><a href="#s4">完整的配置项与参数说明见「三、配置项 options（参数详解）」</a></b>，这里不重复罗列。</p>
                 </div>
-            </div>
-            <div class="result-display">
-                回调结果：<span id="demo7-result">暂未选择</span>
-            </div>
-            <div class="code-block">
-                <pre><code>MelDatePicker('#demo7', {
-    onSelect: function(date, dateStr) {
-        document.getElementById('demo7-result').innerText = dateStr;
+
+                <!-- ==================== 四、参数详解 ==================== -->
+                <div class="sec" id="s4">
+                    <h2><span class="no">三</span>配置项 options（参数详解）</h2>
+                    <p class="lead">参数按“它管哪摊事”分成六组。每组先一句这组解决什么问题，再逐个参数说明；查参数时按用途找组，比在一张大表里翻要快。</p>
+
+                    <h3 id="s4-1"><span class="dot">·</span>3.1 基础与绑定</h3>
+                    <p class="lead">这组解决四件事：绑在谁身上、怎么打开、元素里默认写什么、选完关不关。</p>
+                    <table class="tbl">
+                        <tr><th style="width:130px">参数</th><th style="width:170px">类型</th><th style="width:110px">默认</th><th>说明</th></tr>
+                        <tr><td><code>el</code></td><td>String / Element / 类数组</td><td><code>null</code></td><td><b style="color:#f56c6c">唯一必填项</b>。<code>'#id'</code>、CSS 选择器、DOM 元素、NodeList 都行；找不到元素会抛 <code>未找到绑定元素</code>。</td></tr>
+                        <tr><td><code>isShow</code></td><td>Boolean</td><td><code>true</code></td><td><b style="color:#f56c6c">true = 点开弹层；false = 内嵌常显</b>。极性最容易记反，别写成“false 就是隐藏”。</td></tr>
+                        <tr><td><code>trigger</code></td><td>String</td><td><code>'click'</code></td><td>打开时机：<code>click</code> / <code>dblclick</code> / <code>focus</code>；传别的值一律按 <code>click</code>。</td></tr>
+                        <tr><td><code>inputTrigger</code></td><td>Boolean</td><td><code>false</code></td><td>元素上写了 <code>data-trigger="按钮id"</code> 时由那个按钮负责开面板；想“按钮和输入框都能开”，把这项设 <code>true</code>。</td></tr>
+                        <tr><td><code>readOnly</code></td><td>Boolean</td><td><code>true</code></td><td>给 input / textarea 加 <code>readonly</code>，挡住键盘手输（照样能点开面板）。设 <code>false</code> 才允许手输/粘贴：失焦或回车时按 <code>format</code> 解析（另外兼容 <code>20261125</code>、<code>2026/11/25</code>、<code>2026年11月25日</code>），解析失败回滚上一次合法值并在输入框下方红字提示。</td></tr>
+                        <tr><td><code>syncOnChange</code></td><td>Boolean</td><td><code>true</code></td><td>元素值被外部改动（含表单 <code>reset</code>）时自动重读并刷新面板。内嵌常显模式最需要；组件自己写值不会触发循环。</td></tr>
+                        <tr><td><code>defaultDate</code></td><td>String / Date</td><td><code>''</code></td><td>元素为空时写入的初始值，只在绑定时写一次，不覆盖已有值。</td></tr>
+                        <tr><td><code>confirmToClose</code></td><td>Boolean</td><td><code>true</code></td><td>点完日期是否立即写值并关面板。<code>true</code> = 点了就关；<code>false</code> = 免确认（详见下方提示）。</td></tr>
+                    </table>
+                    <div class="note"><b>空值打开时的默认预选：</b>单值模式下，输入框为空会预选“今天”（时间取当前时分秒），打开就能直接点确定写当天；范围模式<b>不预选</b>，否则用户点第一下会被当成终点，凭空凑出“今天 ~ 某天”。</div>
+                    <div class="tip"><b>isShow 别记反：</b><code>isShow: true</code> 是“显示成弹层”，<code>isShow: false</code> 是“不弹，直接在页面里铺开”。要内嵌常显就传 <code>false</code>。</div>
+                    <div class="note"><b>confirmToClose:false 的真实行为：</b>没有时间列时，点日期<b>立刻写值并关闭</b>；有时间列时，点日期只写值、面板留着让你继续拨时间，最后点“确定”收尾。所以“点了不关”不是参数失效，是它带时间列。</div>
+
+                    <h3 id="s4-2"><span class="dot">·</span>3.2 范围与时间</h3>
+                    <p class="lead">这组管“选一个还是选一段”“面板长什么样、写出来什么格式”。</p>
+                    <table class="tbl">
+                        <tr><th style="width:140px">参数</th><th style="width:150px">类型</th><th style="width:120px">默认</th><th>说明</th></tr>
+                        <tr><td><code>range</code></td><td>Boolean</td><td><code>false</code></td><td>开双面板范围选择：第一下点起点、第二下点终点，倒序点会自动对调，输出 <code>起 + rangeSeparator + 止</code>。</td></tr>
+                        <tr><td><code>doubleCalendar</code></td><td>Boolean</td><td><code>true</code></td><td>范围模式是否<b>双面板</b>。<code>true</code> = 左右两个月并排（PC 常用）；<code>false</code> = 只出一块面板，范围语义不变（移动端放不下双面板时用）。单面板 + <code>showTime</code> 时，时间列只出一套，用「开始 / 结束」切片切换编辑端。</td></tr>
+                        <tr><td><code>rangeSeparator</code></td><td>String</td><td><code>' ~ '</code></td><td>起止连接符。写值和回读都用它；回读时另外兼容 <code>~</code>、<code>～</code>、<code>至</code>、<code>到</code>。</td></tr>
+                        <tr><td><code>type</code></td><td>String</td><td><code>null</code></td><td>面板形态：<code>date</code>（年月日选择）/ <code>month</code>（年月选择）/ <code>year</code>（年份选择）/ <code>time</code>（时分秒选择）/ <code>week</code>（周选择）/ <code>quarter</code>（季度选择）。不传就按 <code>format</code> 推断（见 3.7.2）。</td></tr>
+                        <tr><td><code>format</code></td><td>String</td><td><code>'yyyy-MM-dd'</code></td><td>输出与回读格式，token 见 3.7.1。它只决定字符串长什么样，不决定面板形态。</td></tr>
+                        <tr><td><code>showTime</code></td><td>Boolean</td><td><code>false</code></td><td>日历下方是否出现时间列。列数由 <code>format</code> 的时间 token 决定（见 3.7.3）。<b><code>quarter</code> / <code>month</code> / <code>year</code> 下强制忽略</b>：这三种粒度没有“哪一天几点”的语义，传了也不出时间列。<b>只对 <code>date</code> 与 <code>week</code> 有意义</b>（<code>type:'time'</code> 本身就是时间面板，与 <code>showTime</code> 无关）。</td></tr>
+                        <tr><td><code>displayFormat</code></td><td>String / Array</td><td><code>null</code></td><td><b>只改“看起来什么样”，不改存的值</b>。传字符串如 <code>'yyyy年MM月dd日'</code>；范围想两端用不同格式就传数组 <code>['yyyy-MM-dd','MM-dd']</code>。不传时输入框里就是 <code>format</code> 标准值（行为与旧版一致）。</td></tr>
+                        <tr><td><code>displaySeparator</code></td><td>String</td><td><code>' 至 '</code></td><td>范围模式显示文案的起止连接符，只在配了 <code>displayFormat</code> 时起作用（存的值仍用 <code>rangeSeparator</code>）。</td></tr>
+                        <tr><td><code>minSpan</code></td><td>Number</td><td><code>null</code></td><td>范围最短跨度（天）。选好起点后，离它太近的日子直接置灰，提交时也会拦；如请假“最少 2 天”传 <code>2</code>。</td></tr>
+                        <tr><td><code>maxSpan</code></td><td>Number</td><td><code>null</code></td><td>范围最长跨度（天）。超出跨度的日子置灰，写了也提交不出去；如酒店“最多 31 天”传 <code>31</code>。</td></tr>
+                        <tr><td><code>weekStart</code></td><td>Number</td><td><code>1</code></td><td>一周从哪天开始：<code>1</code> = 周一（国内习惯，默认）、<code>0</code> = 周日。只影响 <code>type:'week'</code> 的周界与整行高亮。</td></tr>
+                        <tr><td><code>minuteStep</code></td><td>Number</td><td><code>1</code></td><td>分钟列步长，常见 <code>5</code> / <code>10</code> / <code>15</code> / <code>30</code>。只影响分钟列的可选项，小时/秒仍是逐项。打开时输入框值不在步长上不会强行改，只有用户主动拨动才吸附。</td></tr>
+                        <tr><td><code>timeRange</code></td><td>Array</td><td><code>null</code></td><td>每天固定可选的时段，如 <code>['09:00','18:00']</code>；窗口外的时/分置灰。<b>不支持跨天</b>（22:00 到次日 02:00），跨天用 <code>disabledTime</code> 自己算。</td></tr>
+                        <tr><td><code>disabledTime</code></td><td>Function</td><td><code>null</code></td><td>精确禁用某天的某些时段：<code>function (date, pos) { return { hour:[12,13], minute:[30] }; }</code>。返回数组里的值在对应列置灰；<code>pos</code> 是范围端点（0 起点 / 1 终点）。</td></tr>
+                    </table>
+                    <div class="tip"><b>displayFormat 的边界：</b>开了它之后 <code>el.value</code> 已经是“显示文案”，不要再拿它当值用——一律用 <code>getValue()</code> / <code>onChange</code> 的第一个参数（它们永远是 <code>format</code> 标准值）。两端显示格式不同（如 <code>['yyyy-MM-dd','MM-dd']</code>）时，手输结束端可以只写月日，组件会借用起点的年份。</div>
+                    <div class="note"><b>范围模式下两端时间各管各的：</b>起点和终点分别有自己的时分秒初值，各自的 <code>minDate/maxDate</code> 也各自校验；起始值不会“顺手”把终点的时分秒覆盖掉。<b>单面板范围</b>（<code>doubleCalendar:false</code> 或小屏自动单面板）时，时间列只有一套，用「开始 / 结束」两个切片切换当前编辑端：切片上直接显示该端已选时分（<code>开始 13:00</code>）；点哪一端日期，切片就自动跟到哪一端；同一套时/分/秒列切换时各自记住滚动位置。若结束端还没选日期，它的时间列先不套用 <code>disabledTime</code>（没有参照日期），等日期落定后再按该端日期校验并吸附。</div>
+                    <div class="note"><b>disabledTime 的两个兜底：</b>① 打开面板时若输入框里的时分秒正好落在禁用集合里，组件会把时间<b>吸附到最近的可选时刻</b>并弹一句“原时间不可选，已调整为 11:59”，点确定前还会再校验一次；② 如果某一天<b>整天都没有可选时间</b>，点确定会被直接拒绝，提示“这一天没有可选的时间”，不会把非法值写出去。</div>
+
+                    <h3 id="s4-3"><span class="dot">·</span>3.3 限制与快捷</h3>
+                    <p class="lead">这组管“哪些日子点不了”和“左侧那几个常用区间按钮”。</p>
+                    <table class="tbl">
+                        <tr><th style="width:150px">参数</th><th style="width:190px">类型</th><th style="width:100px">默认</th><th>说明</th></tr>
+                        <tr><td><code>minDate</code></td><td>String / Date / Function</td><td><code>null</code></td><td>最早可选日（含当天），不传等价 1900-01-01。传函数时每次打开重算：<code>minDate: function (inst) { ... }</code>。纯时间面板传 <code>'hh:mm:ss'</code>。</td></tr>
+                        <tr><td><code>maxDate</code></td><td>String / Date / Function</td><td><code>null</code></td><td>最晚可选日（含当天），不传等价 2099-12-31，用法同上。</td></tr>
+                        <tr><td><code>disabledDate</code></td><td>Function</td><td><code>null</code></td><td>自定义禁用：<code>function (value, date) { return true; }</code>，返回 <code>true</code> 即不可点。<code>value</code> 是按 <code>format</code> 格式化后的字符串，<code>date</code> 是 Date。</td></tr>
+                        <tr><td><code>link</code></td><td>实例 / Element / String</td><td><code>null</code></td><td>双框联动：指向<b>另一端</b>的选择器或实例，配合 <code>linkRole</code> 使用。起点会被终点约束上限、终点被起点约束下限，两端值一变另一边自动 <code>refresh()</code>。</td></tr>
+                        <tr><td><code>linkRole</code></td><td><code>'start'</code> / <code>'end'</code></td><td><code>'start'</code></td><td>声明自己是区间哪一端：<code>'end'</code> 时最小值跟随起点的值，<code>'start'</code> 时最大值跟随终点的值。和你自己写的 <code>minDate/maxDate</code> 取交集（更严的生效）。</td></tr>
+                        <tr><td><code>autoCorrect</code></td><td><code>'clear'</code> / <code>'clamp'</code> / <code>'none'</code></td><td><code>'clear'</code></td><td>对方改到让<b>自己的值越界</b>时怎么办：<code>clear</code> 清空（走 <code>onClear</code>）、<code>clamp</code> 钳到边界、<code>none</code> 不管。<code>clamp</code> 会补一次 <code>onChange</code>。</td></tr>
+                        <tr><td><code>shortcut</code></td><td>Array / Object</td><td><code>null</code></td><td>左侧快捷菜单。数组里可以直接写<b>内置键名</b>（<code>['yesterday','last7','thisMonth']</code>），也可以写 <code>{ name, val }</code> 自定义项，两种能混用；对象写法 <code>{ '一周': ... }</code> 的键名就是显示文字。内置键名与 <code>val</code> 写法见下方。</td></tr>
+                    </table>
+                    <h4> shortcut 快捷项怎么写</h4>
+                    <p>每一项就是一个 <code>{ name, val }</code>，<code>name</code> 是左侧菜单显示的文字，<code>val</code> 是点了之后要落到面板上的值。</p>
+                    <table class="tbl">
+                        <tr><th style="width:160px">val 的类型</th><th style="width:230px">例子</th><th>效果</th></tr>
+                        <tr><td>日期字符串</td><td><code>val: '2026-11-25'</code></td><td>单值：直接选到这一天；范围模式起点终点都用它</td></tr>
+                        <tr><td>Date 对象</td><td><code>val: new Date(2026, 10, 25)</code></td><td>同上，省得自己拼字符串</td></tr>
+                        <tr><td>区间数组 <code>[起, 止]</code></td><td><code>val: ['2026-11-01', '2026-11-30']</code></td><td>范围模式一次落两端；<b>非范围模式只取第一个</b></td></tr>
+                        <tr><td>函数</td><td><code>val: function (inst) { return [ ... ]; }</code></td><td>每次点击时才算，入参是实例；适合“最近 7 天 / 本月”这种跟着今天走的区间</td></tr>
+                    </table>
+                    <p>对象写法则把键名当显示文字，值就是 <code>val</code>：</p>
+                    <pre class="code"><code>// 数组写法
+shortcut: [
+    { name: '一周',   val: [MelUi.DatePicker.today('yyyy-MM-dd'), MelUi.DatePicker.addDays(7, 'yyyy-MM-dd')] },
+    { name: '一个月', val: function (inst) { return [MelUi.DatePicker.today('yyyy-MM-dd'), MelUi.DatePicker.addMonths(1, 'yyyy-MM-dd')]; } }
+]
+
+// 对象写法（键名即显示文字）
+shortcut: {
+    '今天': MelUi.DatePicker.today('yyyy-MM-dd'),
+    '昨天': MelUi.DatePicker.yesterday('yyyy-MM-dd')
+}</code></pre>
+                    <h4>内置快捷键名：直接写字符串就够</h4>
+                    <p><code>shortcut</code> 里写字符串键名，组件自己按“今天”实时算，不用再抄函数；键名与自定义项可以混着写。</p>
+                    <table class="tbl">
+                        <tr><th style="width:170px">键名</th><th style="width:150px">范围模式给什么</th><th>说明</th></tr>
+                        <tr><td><code>'today'</code> / <code>'yesterday'</code> / <code>'tomorrow'</code> / <code>'dayAfterTomorrow'</code></td><td>单点（今天/昨天/明天/后天）</td><td>跟着系统日期走；非范围模式取该日</td></tr>
+                        <tr><td><code>'last7'</code> / <code>'last30'</code></td><td>含今天在内往前 7 / 30 天</td><td>如 <code>2026-11-20 ~ 2026-11-26</code></td></tr>
+                        <tr><td><code>'thisMonth'</code> / <code>'lastMonth'</code></td><td>本月 1 号 ~ 今天 / 上月整月</td><td>“本月”是<b>月初到今天</b>，不是整月</td></tr>
+                        <tr><td><code>'thisQuarter'</code> / <code>'thisYear'</code></td><td>本季首日 / 本年 1 月 1 日 ~ 今天</td><td>同上，只到今天</td></tr>
+                        <tr><td><code>'lastYear'</code></td><td>去年 1 月 1 日 ~ 12 月 31 日</td><td>整年</td></tr>
+                    </table>
+                    <div class="tip"><b>三条规则：</b>① 快捷项一点就写值并关面板（跟点“确定”一样）；② 非范围模式只会用 <code>val</code> 的第一个值，给 <code>[起, 止]</code> 不会两个互相覆盖；③ 快捷项不受 <code>confirmToClose</code> 影响，点了就算确认。</div>
+                    <pre class="code"><code>// 周末禁点 + 左侧常用区间
+melDate({
+    el: '#b1',
+    range: true,
+    minDate: '2026-01-01',
+    maxDate: '2026-12-31',
+    disabledDate: function (value, date) {
+        var w = date.getDay();
+        return w === 0 || w === 6;          // 周日、周六不可选
     },
-    onClear: function() {
-        document.getElementById('demo7-result').innerText = '已清空';
+    shortcut: [
+        { name: '一周',   val: [MelUi.DatePicker.today('yyyy-MM-dd'), MelUi.DatePicker.addDays(7, 'yyyy-MM-dd')] },
+        { name: '一个月', val: function (inst) { return [MelUi.DatePicker.today('yyyy-MM-dd'), MelUi.DatePicker.addMonths(1, 'yyyy-MM-dd')]; } }
+    ]
+});</code></pre>
+
+                    <h3 id="s4-4"><span class="dot">·</span>3.4 外观与层级（含主题）</h3>
+                    <p class="lead">这组管“长成什么颜色、盖在谁上面、说什么语言、底栏留哪几个按钮”。</p>
+                    <table class="tbl">
+                        <tr><th style="width:160px">参数</th><th style="width:150px">类型</th><th style="width:110px">默认</th><th>说明</th></tr>
+                        <tr><td><code>theme</code></td><td>String / Object</td><td><code>'blue'</code></td><td>组件主题，内置 <code>blue</code>（默认）/ <code>green</code> / <code>red</code> / <code>dark</code>（暗色后台用）；自定义传对象 <code>{ bgColor, accentColor, lightColor }</code>，三个键的含义与别名见下方「主题详解」。</td></tr>
+                        <tr><td><code>fixed</code></td><td>Boolean</td><td><code>false</code></td><td>弹层是否<b>固定在屏幕底部</b>。<code>true</code> 时面板贴底、宽度占满整屏、内容超高自己滚；默认 <code>false</code> 按输入框定位。移动端常用，是否启用由你决定。</td></tr>
+                        <tr><td><code>zIndex</code></td><td>Number</td><td><code>null</code></td><td>面板层级。不传就用内部种子 3000，每 new 一个实例 +5，保证后开的在上面；层级打不过自己页面时显式给个数字。</td></tr>
+                        <tr><td><code>language</code></td><td>String / Object</td><td><code>'cn'</code></td><td><code>cn</code> / <code>en</code>；传对象可在指定语言基础上覆盖文案，例如 <code>{ name:'cn', ok:'选定' }</code>。</td></tr>
+                        <tr><td><code>showClear</code></td><td>Boolean</td><td><code>true</code></td><td>底栏“清空”按钮。隐藏后仍可程序化 <code>setValue('')</code>。</td></tr>
+                        <tr><td><code>showToday</code></td><td>Boolean</td><td><code>true</code></td><td>底栏“今天”按钮。<b>点了立即写入今天</b>（<code>showTime:true</code> 时连当前时分秒一起写，按 <code>format</code> 输出），不受 <code>confirmToClose</code> 的“等确定”限制；弹层写完直接关闭，内嵌模式留在面板上。被 min/max 夹住时取边界那天。</td></tr>
+                        <tr><td><code>showConfirm</code></td><td>Boolean</td><td><code>true</code></td><td>底栏“确定”按钮。关掉后靠点日期/拨时间收尾，适合免确认模式。</td></tr>
+                        <tr><td><code>holiday</code></td><td>Boolean</td><td><code>false</code></td><td>标法定节假日：<code>true</code> 时元旦、春节（初一~初三）、清明、劳动节、端午、中秋、国庆（10/1~10/3）在日格下方<b>红字</b>显示。跟着农历/节气推算，不用每年换数据；但放假天数与调休按国务院安排，哪些天上班要自己传 <code>workdays</code>。</td></tr>
+                        <tr><td><code>holidays</code></td><td>Object</td><td><code>null</code></td><td>补充/覆盖节假日：<code>{ '2026-11-26': '公司年会' }</code>，键是 <code>yyyy-MM-dd</code>，值就是显示文字。配了它也会开启节假日标注。</td></tr>
+                        <tr><td><code>workdays</code></td><td>Array</td><td><code>null</code></td><td>调休上班日：<code>['2026-11-28']</code>，这些天日格下方显示橙色的“班”，和红色节假日区分开。</td></tr>
+                        <tr><td><code>autoFit</code></td><td>Boolean</td><td><code>true</code></td><td>小屏自适应：视口放不下双面板时自动改单面板；视口比控件还窄（&lt;360px）时自动贴底（等同 <code>fixed</code>）。桌面端基本不会触发，不想被自动改就传 <code>false</code>。</td></tr>
+                    </table>
+
+                    <h4>主题详解（theme）</h4>
+                    <p>三套内置主题，每套三个颜色，分别管三件事。</p>
+                    <p> 格式： theme: "blue" / "green" / "red" </p>
+                    <table class="tbl">
+                        <tr><th style="width:100px">主题</th><th style="width:130px">bgColor（主色）</th><th style="width:130px">accentColor（深色）</th><th style="width:130px">lightColor（浅底）</th></tr>
+                        <tr><td><code>blue</code>（默认）</td><td><code>#409eff</code></td><td><code>#3a8ee6</code></td><td><code>#ecf5ff</code></td></tr>
+                        <tr><td><code>green</code></td><td><code>#67c23a</code></td><td><code>#5daf34</code></td><td><code>#f0f9eb</code></td></tr>
+                        <tr><td><code>red</code></td><td><code>#f56c6c</code></td><td><code>#dd6161</code></td><td><code>#fef0f0</code></td></tr>
+                        <tr><td><code>dark</code></td><td><code>#3d6cb3</code></td><td><code>#345d9b</code></td><td><code>#243145</code></td></tr>
+                    </table>
+                    <div class="note"><b><code>dark</code> 除了主色，还会给面板加一层暗色底纹：</b>面板底、边框、文字、日历格、时间列、底栏按钮一起换；选中的格子仍是白字，看得清。<code>dark</code> 还能和自定义对象组合（自定义的色值覆盖默认）。</div>
+                    <p>自定义就传一个对象，三个键分别管三件事（只给 <code>bgColor</code> 也能跑，其余自动推）。</p>
+                    <p> 格式： theme: { bgColor: "", accentColor: "", lightColor: ""}  </p>
+                    <table class="tbl">
+                        <tr><th style="width:140px">键</th><th style="width:130px">别名</th><th>管什么</th></tr>
+                        <tr><td><code>bgColor</code></td><td><code>main</code></td><td>主色：头部条、选中格底色、确定按钮</td></tr>
+                        <tr><td><code>accentColor</code></td><td><code>deep</code></td><td>深一档：按下、悬停；不传等于主色</td></tr>
+                        <tr><td><code>lightColor</code></td><td><code>light</code></td><td>浅底：范围区间、浅背景；不传按主色混白 90% 自动算</td></tr>
+                    </table>
+                    <ul>
+                        <li><strong>bgColor（主色）：</strong>头部蓝条、选中格底色、确定按钮、今天数字。<code>main</code> 是这个键的别名。</li>
+                        <li><strong>accentColor（深色）：</strong>按下、悬停时压深一档的颜色。<code>deep</code> 是别名，不传就跟主色一样。</li>
+                        <li><strong>lightColor（浅底）：</strong>范围区间填充、浅背景。<code>light</code> 是别名；不传就按主色混白 90% 自动算出来，所以自定义只给主色也能看。</li>
+                    </ul>
+                    <pre class="code"><code>// 三套内置
+melDate({ el: '#c0', theme: 'blue' });      // 蓝（默认）
+melDate({ el: '#c1', theme: 'green' });     // 绿
+melDate({ el: '#c2', theme: 'red' });       // 红
+
+// 自定义：三键齐全最稳
+melDate({ el: '#c3', theme: { bgColor: '#7b5cff', accentColor: '#6a4ae6', lightColor: '#f2efff' } });
+
+// 只给主色，浅底自动算
+melDate({ el: '#c4', theme: { bgColor: '#13c2c2' } });</code></pre>
+                    <div class="tip"><b>没有 CSS 变量：</b>IE9 不认 <code>var(--x)</code>，所以主题色是 JS 算好后写成内联色。换肤只传 <code>theme</code>，不要去改 <code>index.css</code>——改了也只影响没传 <code>theme</code> 的默认样式。</div>
+
+                    <h4>底部固定（fixed）</h4>
+                    <p>移动端常把面板做成“底部抽屉”，这时传 <code>fixed: true</code>：面板不再跟着输入框跑，而是贴屏幕底部、宽度占满，内容超过 <code>76vh</code> 自己在面板里滚。</p>
+                    <pre class="code"><code>melDate('#m1', { format: 'yyyy-MM-dd', fixed: true });                                // 底部抽屉
+melDate('#m2', { range: true, doubleCalendar: false, fixed: true });                  // 单面板范围 + 底部
+melDate('#m3', { showTime: true, format: 'yyyy-MM-dd hh:mm', fixed: true });          // 带时间列</code></pre>
+                    <div class="note"><b>和 isShow 的区别：</b><code>isShow:false</code> 是“内嵌在页面流里”，<code>fixed:true</code> 仍是弹层，只是位置贴底占满；两者不要同时用。</div>
+                    <h4>类名清单（要自己写样式时按这里覆盖）</h4>
+                    <table class="tbl">
+                        <tr><th style="width:290px">类名</th><th>位置 / 作用</th></tr>
+                        <tr><td><code>.mel-datepicker</code></td><td>面板根节点；内嵌时加 <code>is-inline</code>，底部固定时加 <code>is-fixed</code>，带快捷菜单时加 <code>has-menu</code>，空间不够上下叠时加 <code>is-stack</code></td></tr>
+                        <tr><td><code>.mel-datepicker-menu / -menu-item</code></td><td>左侧快捷菜单及其条目</td></tr>
+                        <tr><td><code>.mel-datepicker-head / -nav / -title / -title-btn</code></td><td>头部：左右翻页箭头、中间“2026年11月”标题、标题上可点的年/月切换按钮</td></tr>
+                        <tr><td><code>.mel-datepicker-panes / -pane</code></td><td>面板容器 / 单个面板（范围且双面板时有两个，单面板只有一个）</td></tr>
+                        <tr><td><code>.mel-datepicker-main / -body</code></td><td>面板主体区</td></tr>
+                        <tr><td><code>.mel-datepicker-weeks / -week</code></td><td>星期行 / 单个星期格</td></tr>
+                        <tr><td><code>.mel-datepicker-grid / -cells / -cell / -num / -lunar</code></td><td>日期网格 / 格子容器 / 单个日格 / 日格里的公历数字 / 农历小字</td></tr>
+                        <tr><td><code>.mel-datepicker-time-wrap / -time / -time-col / -time-item / -time-cell / -time-label / -time-title</code></td><td>时间列区域 / 列组 / 单列 / 单条 / 单元格 / 列标题</td></tr>
+                        <tr><td><code>.mel-datepicker-timeseg / -timeseg-item</code></td><td>单面板范围的「开始 / 结束」切片容器 / 单个切片（带已选时分预览，当前端 <code>is-on</code>）</td></tr>
+                        <tr><td><code>.mel-datepicker-footer / -foot-value / -foot-right / -btn</code></td><td>底栏 / 左区已选值文字 / 右区按钮组 / 单个按钮</td></tr>
+                        <tr><td><code>.mel-datepicker-bubble</code></td><td>网格中央的提示气泡（“请选择日期” / “未选结束日期”）</td></tr>
+                        <tr><td><code>.mel-datepicker-tip / -tip-line</code></td><td>悬停日格的农历浮层及其行</td></tr>
+                        <tr><td><code>.mel-datepicker-caption</code></td><td>纯时间面板顶部的灰色标题条（“时间选择”）</td></tr>
+                        <tr><td><code>.mel-datepicker-errtip</code></td><td>手输/校验失败时输入框下方的红字提示条</td></tr>
+                        <tr><td><code>.mel-dp-invalid</code></td><td>校验失败时加在绑定元素上的类（红色边框），成功或清空后自动移除</td></tr>
+                    </table>
+
+                    <h4>尺寸约束</h4>
+                    <ul>
+                        <li>单个面板宽 <code>288px</code>（7 列均分、头部贴边不留缝）；左侧快捷菜单宽 <code>84px</code>。</li>
+                        <li>时间列高 <code>120px</code>（纯时间面板 <code>168px</code>），每项 <code>24px</code>，滚动时按整行对齐。</li>
+                        <li>滚动条宽 <code>6px</code>，并隐藏上下箭头按钮，避免 IE 下吃掉一列宽度。</li>
+                        <li>两个面板 + 快捷菜单在当前视口放不下时，自动改成上下叠（根节点加 <code>is-stack</code>），不会左右溢出。</li>
+                    </ul>
+
+                    <h3 id="s4-5"><span class="dot">·</span>3.5 回调</h3>
+                    <p class="lead">这组是“组件把发生的事情告诉你”。五个回调都可以不传。</p>
+                    <table class="tbl">
+                        <tr><th style="width:150px">回调</th><th style="width:230px">签名</th><th>什么时候触发</th></tr>
+                        <tr><td><code>onOpen</code></td><td><code>function (inst)</code></td><td>面板打开后。<code>inst</code> 是实例本身，方便在回调里接着调方法。</td></tr>
+                        <tr><td><code>onClose</code></td><td><code>function (inst)</code></td><td>面板关闭后（点确定、点外面、按 Esc 都算）。</td></tr>
+                        <tr><td><code>onChange</code></td><td><code>function (value, date, el)</code></td><td>值被写进元素时。<code>value</code> 是字符串（清空时为 <code>''</code>）；<code>date</code> 单值是 Date，范围是 <code>[起, 止]</code>；<code>el</code> 是当前那个输入框。</td></tr>
+                        <tr><td><code>onClear</code></td><td><code>function (el)</code></td><td>点底栏“清空”时（先清值再回调，随后还会走一次 <code>onChange('')</code>）。</td></tr>
+                        <tr><td><code>validate</code></td><td><code>function (value, date, el)</code></td><td>提交前校验。返回非空字符串即视为不通过：<b>不写值、不关面板</b>，文案用错误态显示。手输失焦时也走这套。</td></tr>
+                        <tr><td><code>onError</code></td><td><code>function (msg, value, el)</code></td><td>手输解析失败、超出可选范围、跨度不符或 <code>validate</code> 不通过时触发，方便外部做埋点/提示。<code>value</code> 是回滚后的旧值。</td></tr>
+                        <tr><td><code>toggle</code></td><td><code>function (info)</code></td><td>面板视图变化（翻月、翻年、切年/月网格）或选值变化（点日期、点快捷、改时间）时。</td></tr>
+                    </table>
+                    <p><code>toggle</code> 的参数是一个对象，一次给两段信息，避免“翻到哪个月”和“真正选了哪天”混成一个字段：</p>
+                    <table class="tbl">
+                        <tr><th style="width:130px">字段</th><th style="width:200px">类型</th><th>含义</th></tr>
+                        <tr><td><code>elem</code></td><td>Element</td><td>当前绑定的输入框</td></tr>
+                        <tr><td><code>value</code></td><td>String</td><td>面板当前视图对应的值（翻月翻年就变）</td></tr>
+                        <tr><td><code>date</code></td><td>Object</td><td>上面这个值的年月日时分秒拆开的对象</td></tr>
+                        <tr><td><code>view</code></td><td><code>{ year, month, mode }</code></td><td>面板停在哪个年月、当前是哪层网格（<code>day</code> / <code>month</code> / <code>year</code> / <code>time</code>）</td></tr>
+                        <tr><td><code>selected</code></td><td>String</td><td>真正选中的值，没选过是 <code>''</code>（空值打开时预选的今天不算“选过”）</td></tr>
+                        <tr><td><code>selectedEnd</code></td><td>String</td><td>范围模式的终点值，非范围恒为 <code>''</code></td></tr>
+                    </table>
+                    <div class="tip"><b>v2.0.3 起 toggle 的行为变了：</b><code>value/date</code> 跟随<b>面板视图</b>（以前恒等于选中值，翻月数字不动）；点日期、点快捷、改时间现在也会触发一次。要“用户真实选了什么”，读 <code>selected</code> 或直接 <code>getValue()</code>。</div>
+
+                    <h3 id="s4-6"><span class="dot">·</span>3.6 农历口径</h3>
+                    <p class="lead">农历这件事最容易被“到底按哪个口子换年换月”搞晕，所以三个相关参数和判定顺序单独说清楚。</p>
+                    <table class="tbl">
+                        <tr><th style="width:170px">参数</th><th style="width:150px">取值</th><th style="width:110px">默认</th><th>说明</th></tr>
+                        <tr><td><code>festival</code></td><td>Boolean</td><td><code>false</code></td><td>是否在日格下方显示农历小字（节气、节日、农历日）。关掉就只有公历数字。</td></tr>
+                        <tr><td><code>ganzhiYearBy</code></td><td><code>'spring'</code> / <code>'lichun'</code></td><td><code>'spring'</code></td><td>干支年从哪天换：<code>spring</code> 按正月初一（春节），<code>lichun</code> 按立春当天。</td></tr>
+                        <tr><td><code>ganzhiMonthBy</code></td><td><code>'term'</code> / <code>'lunar'</code></td><td><code>'term'</code></td><td>干支月怎么分：<code>term</code> 按十二“节”（立春=寅月 … 小寒=丑月），<code>lunar</code> 按农历月（正月=寅月）。</td></tr>
+                    </table>
+                    <h4>五项口径（按这个顺序判定）</h4>
+                    <ol>
+                        <li><strong>换年：</strong>默认正月初一换干支年；<code>ganzhiYearBy:'lichun'</code> 改成立春换。生肖跟着干支年走，不会出现“年变了生肖没变”。</li>
+                        <li><strong>换月：</strong>默认按十二节的交节时刻分月；<code>ganzhiMonthBy:'lunar'</code> 改成按农历月分界。</li>
+                        <li><strong>月干从年干起算：</strong>年、月同源，不会出现“年干和月干打架”的组合。</li>
+                        <li><strong>格子里显示什么：</strong>节气 &gt; 农历节日 &gt; 公历节日 &gt; 初一显示“正月/二月…” &gt; 其余显示“初二、廿三”这类农历日。</li>
+                        <li><strong>数据范围：</strong>内置 1900–2049 年，超出范围返回 <code>null</code>，该格不显示农历小字，也不报错。</li>
+                    </ol>
+                    <div class="note"><b><code>lunar()</code> 的返回字段：</b>这里只讲口径；它返回的对象有哪些字段、每个字段是什么含义，统一放在 API 章节的静态方法 <code>lunar()</code> 里说明。</div>
+
+                    <h3 id="s3"><span class="dot">·</span>3.7 格式与形态</h3>
+                    <p class="sub">日期写成什么样、面板长什么样（format / type / showTime）</p>
+                    <p class="lead">这一节只讲三个参数的分工：<code>type</code> 决定面板长什么样、<code>showTime</code> 决定日历下面有没有时间列、<code>format</code> 决定写出去和读回来的字符串长什么样。三者互不越权，搞混了就会出现“明明选了时间却写不进去”“想要年月却弹出日历”这类问题。</p>
+
+                    <h4 id="s3-1"><span class="dot">·</span>3.7.1 token 对照</h4>
+                    <p><code>format</code> 里能识别的 token 只有下表这些，其余字符原样保留（所以 <code>-</code>、<code>/</code>、<code>.</code>、空格随便用）。</p>
+                    <table class="tbl">
+                        <tr><th style="width:110px">token</th><th style="width:150px">含义</th><th style="width:150px">输出示例</th><th>备注</th></tr>
+                        <tr><td><code>yyyy</code></td><td>四位年份</td><td>2026</td><td>与 <code>YYYY</code> 等价</td></tr>
+                        <tr><td><code>MM</code></td><td>两位月份</td><td>11</td><td>必须两个 <code>M</code></td></tr>
+                        <tr><td><code>dd</code></td><td>两位日期</td><td>25</td><td>与 <code>DD</code> 等价</td></tr>
+                        <tr><td><code>hh</code></td><td>小时（24 小时制）</td><td>09</td><td>补零两位</td></tr>
+                        <tr><td><code>mm</code></td><td>分钟</td><td>30</td><td>注意和“月”的 <code>MM</code> 区分大小写</td></tr>
+                        <tr><td><code>ss</code></td><td>秒</td><td>05</td><td>补零两位</td></tr>
+                        <tr><td><code>w</code> / <code>ww</code></td><td>周号</td><td>48 / 48</td><td>ISO 8601 周号（周一为一周第一天）；<code>type:'week'</code> 配合使用</td></tr>
+                        <tr><td><code>q</code></td><td>季度</td><td>4</td><td>1~4；<code>type:'quarter'</code> 配合使用</td></tr>
+                    </table>
+                    <div class="tip"><b>只认表里这些，不多认：</b><code>yyyy-M-d</code> 里的 <code>M</code>、<code>d</code> 不会被替换，会原样输出成“2026-M-d”；单字母 <code>m</code> 也不是月份。要两位就写 <code>MM</code>、<code>dd</code>。</div>
+
+                    <h4 id="s3-2"><span class="dot">·</span>3.7.2 形态由 type 决定</h4>
+                    <table class="tbl">
+                        <tr><th style="width:130px">type</th><th style="width:180px">面板长什么样</th><th>点一下会发生什么</th></tr>
+                        <tr><td><code>'date'</code>（默认）<br><span class="muted">年月日选择</span></td><td>一个整月日历</td><td>点某一天 → 选中该日，照 <code>confirmToClose</code> 决定写值/关闭</td></tr>
+                        <tr><td><code>'month'</code><br><span class="muted">年月选择</span></td><td>12 个月份格（年月选择）</td><td>点某个月 → 选中该月 1 日；点“确定”按 <code>format</code> 写入</td></tr>
+                        <tr><td><code>'year'</code><br><span class="muted">年份选择</span></td><td>12 个年份格（年份选择）</td><td>点某个年 → 选中该年 1 月 1 日；点“确定”按 <code>format</code> 写入</td></tr>
+                        <tr><td><code>'time'</code><br><span class="muted">时分秒选择</span></td><td>只有时间列，没有日历（列数看 format）</td><td>拨列 → 面板里的值随之变化，点“确定”写入元素</td></tr>
+                        <tr><td><code>'week'</code><br><span class="muted">周选择</span></td><td>月日历 + 左侧周号列（<code>weekStart</code> 决定周一还是周日开头）</td><td>点周内任一天 → 选中整周，值取这周的第一天；<code>format</code> 写 <code>w</code> 则输出周号</td></tr>
+                        <tr><td><code>'quarter'</code><br><span class="muted">季度选择</span></td><td>Q1~Q4 四块，头部是年份</td><td>点某季度 → 选中该季首日；<code>format</code> 写 <code>q</code> 则输出 1~4</td></tr>
+                    </table>
+                    <p>不传 <code>type</code> 时，按 <code>format</code> 反推一个形态，方便老代码直接改 <code>format</code> 就换样式：</p>
+                    <table class="tbl">
+                        <tr><th style="width:280px">format 长这样</th><th style="width:120px">推断结果</th><th>例子</th></tr>
+                        <tr><td>有时间 token，但没有年/月/日</td><td><code>time</code></td><td><code>hh:mm</code>、<code>hh:mm:ss</code></td></tr>
+                        <tr><td>含 <code>w</code> / <code>ww</code>，没有时间 token</td><td><code>week</code></td><td><code>yyyy-w</code>、<code>yyyy-ww</code></td></tr>
+                        <tr><td>含 <code>q</code>，没有时间 token</td><td><code>quarter</code></td><td><code>yyyy-q</code></td></tr>
+                        <tr><td>只有 <code>yyyy</code></td><td><code>year</code></td><td><code>yyyy</code></td></tr>
+                        <tr><td>有 <code>yyyy</code> + <code>MM</code>，没有 <code>dd</code></td><td><code>month</code></td><td><code>yyyy-MM</code></td></tr>
+                        <tr><td>其余情况</td><td><code>date</code></td><td><code>yyyy-MM-dd</code>、<code>yyyy-MM-dd hh:mm</code></td></tr>
+                    </table>
+                    <div class="note"><b>建议：</b>新代码直接写 <code>type</code>，不要把形态交给 <code>format</code> 去猜。显式写出来，改 <code>format</code> 时就不会意外改变面板长相。</div>
+
+                    <h4 id="s3-3"><span class="dot">·</span>3.7.3 时间列由 showTime 决定</h4>
+                    <p><code>showTime</code> 默认 <code>false</code>，日历下方不出现时间列。设为 <code>true</code>，日历下方才长出时/分/秒列，列数看 <code>format</code> 里写了哪些时间 token：</p>
+                    <table class="tbl">
+                        <tr><th style="width:250px">format</th><th style="width:120px">时间列</th><th>说明</th></tr>
+                        <tr><td><code>yyyy-MM-dd hh</code></td><td>1 列（时）</td><td>只调小时</td></tr>
+                        <tr><td><code>yyyy-MM-dd hh:mm</code></td><td>2 列（时、分）</td><td>最常见的“日期 + 时分”</td></tr>
+                        <tr><td><code>yyyy-MM-dd hh:mm:ss</code></td><td>3 列（时、分、秒）</td><td>精确到秒</td></tr>
+                        <tr><td><code>yyyy-MM-dd</code>（但 <code>showTime:true</code>）</td><td>3 列</td><td>format 没有时间 token 时仍给三列，否则没得拨；但输出仍只到日期</td></tr>
+                        <tr><td><code>yyyy-MM-dd hh:mm:ss</code>（但 <code>showTime:false</code>，默认）</td><td>0 列</td><td>没有时间列可拨，但输出仍带时分秒：<b>输入框有值就取它自己的时分秒，没值才取当前系统时间</b>（v2.0.7 起），不会写成 00:00:00</td></tr>
+                        <tr><td><code>type:'time'</code></td><td>强制有列</td><td>纯时间面板必须有时分秒列，跟 <code>showTime</code> 无关</td></tr>
+                    </table>
+                    <div class="tip"><b>要写时间就必须两处都到位：</b><code>showTime:true</code> 负责“有没有钟可拨”，<code>format</code> 里带 <code>hh/mm/ss</code> 负责“写不写得出去”。只开 <code>showTime</code> 而 <code>format</code> 没时间 token，拨了也不写。</div>
+                    <div class="note"><b>只写 format、不开 showTime 也是合法用法：</b><code>format:'yyyy-MM-dd hh:mm:ss'</code> 会按“日期 + 时分秒”写出去：输入框为空时用系统当前时间补齐；输入框本来就有值，就沿用它自己的时分秒，只换日期。底栏显示的也是这个值，不会出现“输入框写着 12:00、底栏写着现在几点”的错位。带时间列时则由用户自己拨，两端的时分秒各管各的。</div>
+
+                    <h4 id="s3-4"><span class="dot">·</span>3.7.4 解析宽容度</h4>
+                    <ul>
+                        <li><strong>按 format 严格解析：</strong>先把 format 翻成正则再匹配，数字 1~2 位都收，所以 <code>'2026-1-5'</code> 用 <code>yyyy-MM-dd</code> 也能认出来。</li>
+                        <li><strong>严格失败后退化：</strong>把输入里的数字按顺序填给 年 → 月 → 日 → 时 → 分 → 秒，多余部分忽略。</li>
+                        <li><strong>宽松解析（parseFlexible）：</strong><code>setValue</code>、<code>defaultDate</code>、<code>minDate</code>、<code>maxDate</code> 走这条，认 <code>2026/1/5</code>、<code>2026.1.5</code>、<code>20260105</code> 这类写法；两位年份按 1900+ 补全（<code>26</code> → 1926）。</li>
+                        <li><strong>非法日期直接判空：</strong><code>2026-02-30</code> 这类构造出来对不上的，返回 <code>null</code>，不会被悄悄改成 3 月 2 日。</li>
+                    </ul>
+                    <pre class="code"><code>// 把三件事串起来看
+melDate({ el: '#a1', type: 'month' });                                  // 年月选择，输出 yyyy-MM
+melDate({ el: '#a2', type: 'year' });                                   // 年份选择，输出 yyyy
+melDate({ el: '#a3', type: 'time', format: 'hh:mm' });                   // 纯时间，输出 hh:mm
+melDate({ el: '#a4', showTime: true, format: 'yyyy-MM-dd hh:mm:ss' });    // 日历 + 三列，输出到秒</code></pre>
+                </div>
+
+                <!-- ==================== 五、API 函数 ==================== -->
+                <div class="sec" id="s5">
+                    <h2><span class="no">四</span>API 函数</h2>
+
+                    <h3 id="s5-1"><span class="dot">·</span>4.1 先看怎么调</h3>
+                    <p class="lead">方法分两种挂法，先认清再查表，否则很容易写出“调不到”的代码。</p>
+                    <table class="tbl">
+                        <tr><th style="width:150px">类型</th><th style="width:250px">怎么调</th><th>什么时候用</th></tr>
+                        <tr><td><strong>实例方法</strong></td><td><code>var dp = melDate(...);<br>dp.setValue('2026-05-01');</code></td><td>要动某一个具体的日期框：回填、取值、开关面板、销毁。方法挂在实例上，<b>必须先有实例</b>。</td></tr>
+                        <tr><td><strong>静态方法</strong></td><td><code>MelUi.DatePicker.today('yyyy-MM-dd')</code></td><td>纯算日期、格式化、转时间戳、查农历。挂在 <code>MelUi.DatePicker</code> 上，<b>跟实例无关，随时可用</b>。</td></tr>
+                    </table>
+                    <pre class="code"><code>// 实例方法：melDate 的返回值就是实例，方法从实例上取
+var dp = melDate({ el: '#x' });
+dp.setValue('2026-05-01');
+console.log(dp.getValue());                  // '2026-05-01'
+
+// 静态方法：挂在 MelUi.DatePicker 上，多数支持可选 fmt
+// 传了 fmt 就返回字符串，不传就返回 Date 对象
+console.log(MelUi.DatePicker.today());                  // Date 对象（今天 00:00:00）
+console.log(MelUi.DatePicker.today('yyyy-MM-dd'));       // '2026-11-25'
+console.log(MelUi.DatePicker.addDays(-3, 'MM-dd'));      // '11-22'</code></pre>
+                    <div class="tip"><b>别写成 <code>DatePicker.format(...)</code>：</b><code>DatePicker</code> 这个名字没有挂到 <code>window</code> 上，单独写会直接 <code>ReferenceError</code>。静态方法只有两个入口：<code>MelUi.DatePicker.xxx()</code>；或者在拿到构造器之后 <code>melDate.DatePicker.xxx()</code>（<code>melDate</code> 上挂了构造器的引用）。</div>
+
+                    <h3 id="s5-2"><span class="dot">·</span>4.2 实例方法</h3>
+                    <p class="lead">全部方法都返回 <code>this</code>（<code>getValue</code>/<code>getDate</code> 除外，它们返回数据），所以可以链式写。</p>
+
+                    <h4>① 取值</h4>
+                    <table class="tbl">
+                        <tr><th style="width:210px">方法</th><th style="width:150px">返回</th><th>场景 / 说明</th></tr>
+                        <tr><td><code>getValue(el?)</code></td><td>String</td><td>读元素当前的文本值。范围模式返回 <code>'起 ~ 止'</code>，没选返回 <code>''</code>。多元素绑定时传 <code>el</code> 指定读哪个。</td></tr>
+                        <tr><td><code>getDate(el?)</code></td><td>Date / Array / null</td><td>读成 Date 对象。单值返回 Date，范围返回 <code>[起, 止]</code>，解析不出来返回 <code>null</code>。提交表单、算天数差时用它。</td></tr>
+                    </table>
+
+                    <h4>② 赋值</h4>
+                    <table class="tbl">
+                        <tr><th style="width:210px">方法</th><th style="width:150px">参数</th><th>场景 / 说明</th></tr>
+                        <tr><td><code>setValue(v, el?)</code></td><td>String</td><td>把字符串写进元素，并按 <code>format</code> 回读成面板状态。传 <code>''</code> 就是清空。适合表单回填、初始化默认值。</td></tr>
+                        <tr><td><code>setDate(d, el?)</code></td><td>Date / String</td><td>传 Date 或可解析字符串，组件按 <code>format</code> 转成字符串再写。省得自己格式化。</td></tr>
+                    </table>
+
+                    <h4>③ 面板与状态</h4>
+                    <table class="tbl">
+                        <tr><th style="width:210px">方法</th><th style="width:150px">参数</th><th>场景 / 说明</th></tr>
+                        <tr><td><code>show(el?)</code></td><td>—</td><td>主动打开面板，等同用户点一下。传 <code>el</code> 就在指定那个框上打开。</td></tr>
+                        <tr><td><code>hide()</code></td><td>—</td><td>关闭面板（<code>close()</code> 的同义写法）。</td></tr>
+                        <tr><td><code>open(el?)</code> / <code>close()</code></td><td>—</td><td>语义更明确的开关；<code>open</code> 不会像 <code>toggle</code> 那样“开着又关掉”。</td></tr>
+                        <tr><td><code>toggle(el?)</code></td><td>—</td><td><b>开/关切换</b>：面板关着就打开，开着就关闭；传 <code>el</code> 在指定输入框上切换。<br><b>和 show() 的区别：</b><code>show()</code> 只会打开、不会关；<code>toggle()</code> 是“按一下开、再按一下关”。<br><b>场景：</b>自己做了个日历图标按钮，希望它和输入框一样能开能收；或做键盘/快捷键开关。内嵌模式（<code>isShow:false</code>）没有弹层，调它没反应。</td></tr>
+                        <tr><td><code>setError(msg)</code></td><td>String</td><td>手动进入错误态：元素描红 + 输入框下方显示这行文案（不用自己再拼 DOM）。适合外层表单校验失败时把错误抛给控件。</td></tr>
+                        <tr><td><code>clearError()</code></td><td>—</td><td>清掉错误态与提示文字；重新打开面板、成功提交、清空值时也会自动调用。</td></tr>
+                        <tr><td><code>refresh()</code></td><td>—</td><td>外部条件变了（<code>minDate</code> 依赖的数据改了、disabledDate 依赖的状态改了）后重算边界并重绘；面板开着时立刻生效。</td></tr>
+                        <tr><td><code>commit(keepOpen?)</code></td><td>Boolean</td><td><b>把“面板里当前选中的值”写进输入框</b>（不是把输入框现有文字再写一遍），并触发 <code>onChange</code>。<code>keepOpen:true</code> = 写完不关面板，省略/false = 写完关闭。<br><b>场景：</b>① 页面底部自己画了“确定”按钮，想接管提交；② 范围只选了一半时，先不提交、等补选后再统一 <code>commit()</code>；③ 写入后还要继续选下一个人（<code>commit(true)</code> 保持打开）。</td></tr>
+                    </table>
+
+                    <h4>④ 多元素与销毁</h4>
+                    <table class="tbl">
+                        <tr><th style="width:230px">方法</th><th style="width:150px">参数</th><th>场景 / 说明</th></tr>
+                        <tr><td><code>childOf(el)</code></td><td>Element</td><td>内嵌模式（<code>isShow:false</code>）绑了多个元素时，取某个元素对应的子实例。</td></tr>
+                        <tr><td><code>eachChild(method, args)</code></td><td>String, Array</td><td>对所有子实例批量调方法，例如 <code>eachChild('setValue', ['2026-01-01'])</code>。</td></tr>
+                        <tr><td><code>destroy()</code></td><td>—</td><td>解绑事件、移除面板、清掉元素上的实例引用。弹窗关闭、页面切走、React/Vue 组件卸载时调，避免内存泄漏和重复绑定。</td></tr>
+                    </table>
+
+                    <pre class="code"><code>var dp = melDate('#x', { format: 'yyyy-MM-dd' });
+
+// 取值 / 赋值
+dp.getValue();                     // ''（还没选）
+dp.setValue('2026-05-01');         // 表单回填
+dp.getDate();                      // Date 对象
+dp.setDate(new Date(2026, 4, 1));  // 直接给 Date，省自己格式化
+
+// 面板控制
+dp.show();                         // 代码里主动弹出来
+dp.hide();
+dp.refresh();                      // 改了 disabledDate 依赖的数据后刷新
+
+// 自定义确定按钮：写值但不关面板
+document.getElementById('my-ok').onclick = function () { dp.commit(true); };
+
+// 卸载
+dp.destroy();</code></pre>
+
+                    <h3 id="s5-3"><span class="dot">·</span>4.3 静态方法</h3>
+                    <p class="lead">挂在 <code>MelUi.DatePicker</code> 上，任何实例无关，随时可用。这些方法多数支持可选的 <code>fmt</code>：<b>传了就返回字符串，不传返回 Date</b>。例外的几个在表里单独标了。</p>
+                    <p><b>关于 fmt：</b>可选参数，写法与配置项 <code>format</code> 完全一致 —— 就是 3.7.1 里那 7 个 token（<code>yyyy / MM / dd / hh / mm / ss</code>），其它字符原样保留。传了 <code>fmt</code> 就按它输出字符串；不传时绝大多数返回 <code>Date</code>。两个例外：<code>now()</code> 不传也返回 <code>'yyyy-MM-dd hh:mm:ss'</code> 字符串，<code>fromStamp()</code> 不传也返回同样的默认字符串。</p>
+
+                    <h4>① 日期计算</h4>
+                    <table class="tbl">
+                        <tr><th style="width:230px">方法</th><th style="width:190px">返回</th><th>说明</th></tr>
+                        <tr><td><code>today([fmt])</code></td><td>Date / String</td><td>今天（取当前时刻，时分秒就是此刻）</td></tr>
+                        <tr><td><code>now([fmt])</code></td><td>String</td><td>此刻；<b>不传 fmt 也返回字符串</b>，默认 <code>yyyy-MM-dd hh:mm:ss</code></td></tr>
+                        <tr><td><code>tomorrow([fmt])</code> / <code>yesterday([fmt])</code></td><td>Date / String</td><td>明天 / 昨天</td></tr>
+                        <tr><td><code>addDays(n, [fmt])</code></td><td>Date / String</td><td>前后 n 天，负数往前</td></tr>
+                        <tr><td><code>addMonths(n, [fmt])</code> / <code>addYears(n, [fmt])</code></td><td>Date / String</td><td>前后 n 月 / n 年；跨月按目标月实际天数收敛（1 月 31 日 + 1 月 → 2 月 28/29 日）</td></tr>
+                        <tr><td><code>monthFirst([fmt])</code> / <code>monthLast([fmt])</code></td><td>Date / String</td><td>本月第一天 / 最后一天</td></tr>
+                        <tr><td><code>yearFirst([fmt])</code> / <code>yearLast([fmt])</code></td><td>Date / String</td><td>本年第一天 / 最后一天</td></tr>
+                    </table>
+
+                    <h4>② 格式化与解析</h4>
+                    <table class="tbl">
+                        <tr><th style="width:230px">方法</th><th style="width:190px">返回</th><th>说明</th></tr>
+                        <tr><td><code>format(d, fmt)</code></td><td>String</td><td>Date 或可解析字符串 → 格式化字符串；<code>d</code> 解析不出来时用当前时间兜底</td></tr>
+                        <tr><td><code>parse(s, [fmt])</code></td><td>Date / null</td><td>字符串 → Date；先按 fmt 严格解析，失败再走宽松解析，都失败返回 <code>null</code></td></tr>
+                    </table>
+
+                    <h4>③ 时间戳</h4>
+                    <table class="tbl">
+                        <tr><th style="width:230px">方法</th><th style="width:190px">返回</th><th>说明</th></tr>
+                        <tr><td><code>toStamp(v)</code></td><td>Number / null</td><td>日期或字符串 → 秒级时间戳（不是毫秒）</td></tr>
+                        <tr><td><code>fromStamp(sec, [fmt])</code></td><td>String</td><td>秒级时间戳 → 字符串；自动识别毫秒级（大于 10 位的按毫秒处理），默认 <code>yyyy-MM-dd hh:mm:ss</code></td></tr>
+                    </table>
+
+                    <h4>④ 农历</h4>
+                    <table class="tbl">
+                        <tr><th style="width:230px">方法</th><th style="width:190px">返回</th><th>说明</th></tr>
+                        <tr><td><code>lunar(v, [opt])</code></td><td>Object / null</td><td>取某天的农历 / 节气 / 干支。<code>opt</code> 认 <code>{ yearBy, monthBy }</code>，默认春节换年、节气分月（口径见 3.6）；超出 1900–2049 返回 <code>null</code>。</td></tr>
+                    </table>
+                    <p><code>lunar()</code> 返回的对象字段：</p>
+                    <table class="tbl">
+                        <tr><th style="width:150px">字段</th><th>含义</th></tr>
+                        <tr><td><code>lunarYear / lunarMonth / lunarDay</code></td><td>农历年、月、日（数字）</td></tr>
+                        <tr><td><code>isLeap</code></td><td>这个月是不是闰月</td></tr>
+                        <tr><td><code>monthName</code></td><td>月名，闰月带“闰”字，如 <code>闰六月</code></td></tr>
+                        <tr><td><code>dayName</code></td><td>日名，如 <code>初三</code>、<code>廿三</code></td></tr>
+                        <tr><td><code>cellText</code></td><td>格子里实际显示的那行小字（已按“节气 &gt; 节日 &gt; 月名 &gt; 农历日”挑好）</td></tr>
+                        <tr><td><code>animal</code></td><td>生肖，如 <code>马</code></td></tr>
+                        <tr><td><code>ganZhiYear / ganZhiMonth / ganZhiDay</code></td><td>干支年、月、日，如 <code>丙午</code></td></tr>
+                        <tr><td><code>week</code></td><td>星期，如 <code>周三</code></td></tr>
+                        <tr><td><code>term</code></td><td>当天如果是节气，给节气名，否则空串</td></tr>
+                        <tr><td><code>solarFestival / lunarFestival</code></td><td>公历节日 / 农历节日名，没有就是空串</td></tr>
+                    </table>
+                    <pre class="code"><code>MelUi.DatePicker.lunar('2026-11-25');                                  // 默认口径（春节换年、节气分月）
+MelUi.DatePicker.lunar('2026-11-25', { yearBy: 'lichun', monthBy: 'lunar' });  // 立春换年 + 农历月分月</code></pre>
+
+                    <h4>⑤ 其他</h4>
+                    <p>和日期计算、格式化、农历都无关的杂项，单独归一组：</p>
+                    <table class="tbl">
+                        <tr><th style="width:230px">方法 / 属性</th><th style="width:190px">返回</th><th>说明</th></tr>
+                        <tr><td><code>version</code></td><td>String</td><td>组件版本号，当前 <code>'2.3.6'</code></td></tr>
+                    </table>
+
+                    <pre class="code"><code>// 日期计算：不传 fmt 给 Date，传了给字符串
+MelUi.DatePicker.today();                 // Date
+MelUi.DatePicker.today('yyyy-MM-dd');     // '2026-11-25'
+MelUi.DatePicker.addMonths(-1, 'yyyy-MM'); // '2026-10'
+MelUi.DatePicker.monthLast('dd');          // '30'
+
+// 格式化与解析
+MelUi.DatePicker.format('2026-5-1', 'yyyy年MM月dd日');   // '2026年05月01日'
+MelUi.DatePicker.parse('2026/5/1');                       // Date（宽松解析兜底）
+
+// 时间戳（秒级，不是毫秒）
+var sec = MelUi.DatePicker.toStamp('2026-05-01');   // 1777... 秒
+MelUi.DatePicker.fromStamp(sec, 'yyyy-MM-dd');      // '2026-05-01'
+
+// 农历
+var lun = MelUi.DatePicker.lunar('2026-11-25');
+lun.monthName + lun.dayName;    // '十月十六'
+lun.ganZhiYear + '年';           // '丙午年'</code></pre>
+
+                    <h3 id="s5-4"><span class="dot">·</span>4.4 动手试</h3>
+                    <p>下面每一行左边就是真正执行的那行代码，点“运行”后结果打印在右边，输入框也会跟着变——比看表格直观。</p>
+                    <div class="demo">
+                        <div class="demo-h">逐条运行：实例方法<span class="tag">可操作</span></div>
+                        <div class="demo-live" id="api-box">
+                            <div class="api-line">
+                                <span class="lbl">绑定：</span>
+                                <input type="text" id="api-dp" placeholder="下面按钮都作用在它身上">
+                                <span class="api-out" id="api-now">当前值：(空)</span>
+                            </div>
+                            <div class="api-line">
+                                <code>apiDemo.setValue('2026-03-08')</code>
+                                <button class="btn api-run" type="button" data-code="apiDemo.setValue('2026-03-08')">运行</button>
+                                <span class="api-out"></span>
+                            </div>
+                            <div class="api-line">
+                                <code>apiDemo.getValue()</code>
+                                <button class="btn api-run" type="button" data-code="apiDemo.getValue()">运行</button>
+                                <span class="api-out"></span>
+                            </div>
+                            <div class="api-line">
+                                <code>apiDemo.setDate(new Date(2026, 4, 1))</code>
+                                <button class="btn api-run" type="button" data-code="apiDemo.setDate(new Date(2026, 4, 1))">运行</button>
+                                <span class="api-out"></span>
+                            </div>
+                            <div class="api-line">
+                                <code>apiDemo.getDate()</code>
+                                <button class="btn api-run" type="button" data-code="apiDemo.getDate()">运行</button>
+                                <span class="api-out"></span>
+                            </div>
+                            <div class="api-line">
+                                <code>apiDemo.show()</code>
+                                <button class="btn api-run" type="button" data-code="apiDemo.show()">运行</button>
+                                <span class="api-out"></span>
+                            </div>
+                            <div class="api-line">
+                                <code>apiDemo.hide()</code>
+                                <button class="btn api-run" type="button" data-code="apiDemo.hide()">运行</button>
+                                <span class="api-out"></span>
+                            </div>
+                            <div class="api-line">
+                                <code>apiDemo.refresh()</code>
+                                <button class="btn api-run" type="button" data-code="apiDemo.refresh()">运行</button>
+                                <span class="api-out"></span>
+                            </div>
+                            <div class="api-line">
+                                <code>apiDemo.commit(true)</code>
+                                <button class="btn api-run" type="button" data-code="apiDemo.commit(true)">运行</button>
+                                <span class="api-out"></span>
+                            </div>
+                            <div class="api-line">
+                                <code>apiDemo.commit()</code>
+                                <button class="btn api-run" type="button" data-code="apiDemo.commit()">运行</button>
+                                <span class="api-out"></span>
+                            </div>
+                            <div class="api-line">
+                                <code>apiDemo.setError('请选择一个有效日期')</code>
+                                <button class="btn api-run" type="button" data-code="apiDemo.setError('请选择一个有效日期')">运行</button>
+                                <span class="api-out"></span>
+                            </div>
+                            <div class="api-line">
+                                <code>apiDemo.clearError()</code>
+                                <button class="btn api-run" type="button" data-code="apiDemo.clearError()">运行</button>
+                                <span class="api-out"></span>
+                            </div>
+                            <div class="api-line">
+                                <code>apiDemo.toggle()</code>
+                                <button class="btn api-run" type="button" data-code="apiDemo.toggle()">运行</button>
+                                <span class="api-out"></span>
+                            </div>
+                        </div>
+                        <pre class="demo-code"><code>window.apiDemo = melDate('#api-dp', { format: 'yyyy-MM-dd' });
+
+// 点“运行”：执行按钮上 data-code 里那行代码，结果打印到同一行的 .api-out
+document.getElementById('api-box').onclick = function (e) {
+    var t = e.target || e.srcElement;
+    if (!t || !t.getAttribute || !t.getAttribute('data-code')) return;
+
+    var line = t.parentNode;
+    var out = line.querySelector('.api-out');
+    try {
+        var r = (new Function('apiDemo', 'return ' + t.getAttribute('data-code')))(window.apiDemo);
+        if (r === window.apiDemo) out.textContent = '(this) 已执行';
+        else if (r instanceof Date) out.textContent = MelUi.DatePicker.format(r, 'yyyy-MM-dd');
+        else out.textContent = r == null ? 'null' : String(r);
+    } catch (err) {
+        out.textContent = '出错：' + (err && err.message ? err.message : err);
+    }
+
+    var nowEl = document.getElementById('api-now');
+    if (nowEl) nowEl.textContent = '当前值：' + (window.apiDemo.getValue() || '(空)');
+};</code></pre>
+                    </div>
+                    <div class="note"><b><code>commit</code> 怎么试：</b>先点 <code>apiDemo.show()</code> → 在弹出的面板里点一天 → 点 <code>apiDemo.commit(true)</code>：输入框已写入、面板还开着；再点 <code>apiDemo.commit()</code>：写入并关闭。<code>toggle</code> 怎么试：面板关着点一次会打开，再点一次会关闭；<code>show()</code> 只会开、不会关。</div>
+                    <div class="note"><b><code>destroy()</code> 没放进按钮：</b>执行一次实例就作废了，后面的按钮会全部报错；真要试，自己加一行、放在最后执行。</div>
+                </div>
+
+                <!-- ==================== 六、常见问题 ==================== -->
+                <div class="sec" id="s6">
+                    <h2><span class="no">五</span>常见问题</h2>
+                    <p class="lead">这一节是踩过的坑汇总，按“现象 → 原因 → 怎么办”写。遇到问题先在这里对一遍，八成能直接找到答案。</p>
+
+                    <h3 id="s6-1"><span class="dot">·</span>5.1 参数类</h3>
+                    <table class="tbl">
+                        <tr><th style="width:260px">现象</th><th style="width:280px">原因</th><th>怎么办</th></tr>
+                        <tr><td>点输入框没任何反应</td><td><code>el</code> 没命中，或代码在元素生成之前就跑完了</td><td>确认选择器能命中；把初始化放到 <code>window.onload</code> 或元素之后的脚本里。找不到元素时组件会抛 <code>未找到绑定元素</code>，先看一眼控制台。</td></tr>
+                        <tr><td>想要“固定显示在页面上”，结果一戳就弹层</td><td><code>isShow</code> 传成了 <code>true</code></td><td><code>isShow:false</code> 才是内嵌常显。</td></tr>
+                        <tr><td><code>format:'yyyy-M-d'</code> 输出成“2026-M-d”</td><td>单字母 <code>M / d / m</code> 不认，只认 token 表里那 9 个：<code>yyyy / MM / dd / hh / mm / ss / w / ww / q</code></td><td>月份、日期都写两位：<code>yyyy-MM-dd</code>。</td></tr>
+                        <tr><td>拨了时间，写出来的值还是只有日期</td><td><code>format</code> 里没有 <code>hh/mm/ss</code></td><td><code>showTime:true</code> 与 <code>format</code> 的时间 token 两处都要有（见 3.7.3）。</td></tr>
+                        <tr><td><code>confirmToClose:false</code> 点了日期面板不关</td><td>旧版本带时间列时会留面板继续拨时间；v2.0.6 起改为点日期就写值并关闭；只拨时间不点日期不会反写输入框</td><td>想连时分秒一起调，就在点日期之前先拨好时间；想等“确定”再提交，就用默认 <code>confirmToClose:true</code>。</td></tr>
+                        <tr><td>范围模式点“确定”没反应，也不写值</td><td>只选了一端</td><td>网格中央会弹“未选结束日期/未选开始日期”，补选另一端即可。组件故意不让你写出半个区间。</td></tr>
+                        <tr><td>改了 <code>rangeSeparator</code>，回填时读不出来</td><td>值里的分隔符与当前配置不一致</td><td>写入和回读用同一个分隔符；回读额外兼容 <code>~ ～ 至 到</code>，但自定义成别的字符时务必统一。</td></tr>
+                        <tr><td><code>shortcut</code> 没生成菜单</td><td>结构不对：缺 <code>name</code>，或传了纯字符串数组</td><td>用 <code>[{ name:'一周', val: ... }]</code>，或 <code>{ '一周': ... }</code>。</td></tr>
+                        <tr><td><code>zIndex</code> 设了没效果</td><td>传了字符串或 0，只有正数才生效</td><td>传数字，例如 <code>zIndex: 9000</code>。</td></tr>
+                        <tr><td><code>minDate</code> 传函数没起作用</td><td>签名不对，或改了外部数据没刷新</td><td>写成 <code>function (inst) { return '2026-01-01'; }</code>；数据变更后调 <code>refresh()</code>。</td></tr>
+                        <tr><td>自定义主题只变了一半</td><td>只给了 <code>bgColor</code></td><td>三键都给最稳：<code>{ bgColor, accentColor, lightColor }</code>；只给主色也能跑，浅底会自动混白算出来。</td></tr>
+                        <tr><td>改 <code>language</code> 对象后部分文案没变</td><td>覆盖的键名不对</td><td>按语言包字段覆盖，如 <code>{ name:'cn', ok:'选定', clear:'清除' }</code>。</td></tr>
+                        <tr><td>手输日期后失焦，值被打回原样还出现红字</td><td>输入串和 <code>format</code> 对不上，或超出了 <code>minDate/maxDate</code> / <code>disabledDate</code> 范围</td><td>按 <code>format</code> 输；组件另外兼容 <code>20261125</code>、<code>2026/11/25</code>、<code>2026年11月25日</code>。红字文案会说明是格式还是范围问题。</td></tr>
+                        <tr><td><code>getValue()</code> 拿到的不是 <code>format</code> 标准值</td><td>开了 <code>displayFormat</code> 却还在直接读 <code>el.value</code>（它已经是显示文案）</td><td><code>getValue()</code> 与 <code>onChange</code> 的第一个参数永远是标准值；开了显示格式就别读 <code>el.value</code>。</td></tr>
+                        <tr><td>两个日期框都点开，面板叠在一起</td><td>旧版本没有做实例互斥</td><td>v2.1.0 起同一页面只展开一个弹层面板，打开新的会自动关掉旧的。</td></tr>
+<tr><td>打开面板时时间自己变了，还弹了一句“已调整”</td><td>输入框里的时分秒正好落在 <code>disabledTime</code> / <code>timeRange</code> 禁掉的区间里</td><td>v2.2.2 起打开时会吸附到最近的可选时刻并提示，点确定前还会再校验一次。不想发生，就别让现值落在禁用集合里（或放宽 <code>disabledTime</code>）。</td></tr>
+<tr><td>范围跨度一跨月就判错，甚至整片变灰</td><td>v2.2.1 及更早在用“年月日拼成的整数”相减，11-26 到 12-01 会算成 75 天</td><td>v2.2.2 起按真实天数算，跨月、跨年都对；两端都受 <code>minSpan / maxSpan</code> 约束。</td></tr>
+                        <tr><td>结束日期能选到开始日期之前</td><td>两个独立实例彼此不知道对方</td><td>给两端都配 <code>link</code> + <code>linkRole</code>（见 3.3），或用 <code>minDate</code> 函数读另一端的 <code>getValue()</code>。</td></tr>
+                    </table>
+
+                    <h3 id="s6-2"><span class="dot">·</span>5.2 交互类</h3>
+                    <table class="tbl">
+                        <tr><th style="width:260px">现象</th><th style="width:300px">原因</th><th>怎么办</th></tr>
+                        <tr><td>面板被外面的容器“裁掉”</td><td>弹层是挂在 <code>body</code> 上做绝对定位的，正常不会被父级 <code>overflow:hidden</code> 裁</td><td>如果确实看不见，先查父级有没有 <code>transform</code> / <code>filter</code> 改变了定位基准；再查是否有别的浮层盖住（给 <code>zIndex</code>）。</td></tr>
+                        <tr><td>点面板外面不关闭</td><td>内嵌模式本来就不关；或 <code>trigger:'focus'</code> 且焦点还在框里</td><td>内嵌模式要关闭就调 <code>hide()</code>；弹层模式点外面、按 Esc 都会关。</td></tr>
+                        <tr><td>手机上要点两下才开</td><td>自己额外绑了 <code>click</code>，与组件内部的 <code>touchend</code> 叠了</td><td>用组件自己的触发（<code>data-trigger</code> 或 <code>trigger</code>），别在同一个元素上再绑一次打开逻辑。</td></tr>
+                        <tr><td>内嵌面板跑到奇怪的位置</td><td>内嵌面板是插在绑定元素<b>后面</b>的兄弟节点</td><td>把输入框放进你想让面板出现的那块容器里。</td></tr>
+                        <tr><td>双面板翻左边，右边跟着跳</td><td>为了保持“左早右晚”，翻页时会自动推另一个面板</td><td>这是设计行为；不想联动就别用 <code>range</code>，或让两端各自独立绑两个单值控件。</td></tr>
+                        <tr><td>点日期后底栏值没变、也没写进输入框</td><td>默认 <code>confirmToClose:true</code>，要等“确定”</td><td>点“确定”；或设 <code>confirmToClose:false</code> 让点日期即写（有时间列时仍需确定）。</td></tr>
+                        <tr><td>页面滚动后面板错位</td><td>只在极端缩放/多滚动容器嵌套时出现</td><td>组件已监听 scroll/resize 重定位；仍有偏差就检查外层有没有自定义滚动容器。</td></tr>
+                        <tr><td><code>format</code> 写了 <code>hh:mm:ss</code>，但没开 <code>showTime</code>，写出来是 00:00:00</td><td>旧版本会归零；v2.0.5 起改为取当前系统时分秒</td><td>想自己拨时间再开 <code>showTime:true</code>；只想“日期 + 时分秒”就保持 <code>showTime:false</code>，format 带时间 token 即可（空值补当前时间，有值沿用自己的时间）。</td></tr>
+                        <tr><td><code>showTime:true</code> 时只拨时分秒，底栏左边的值不动</td><td>旧版本只刷时间列，没有更新底栏文字；v2.0.5 已修</td><td>现在拨任意一列，底栏立即跟着变；点“确定”写出的也是最新时间。</td></tr>
+                        <tr><td>范围 + 时间，两端时分秒总是变成一样</td><td>旧版本在某一端还没有值时，两端共用了同一份时间对象；v2.0.5 已改为各自独立</td><td>现在起点、终点各存各的时分秒，重新点日期也不会互相覆盖。</td></tr>
+                        <tr><td>范围想只出一块面板（移动端放不下双面板）</td><td>默认 <code>doubleCalendar:true</code></td><td>传 <code>doubleCalendar:false</code>，只出单面板，范围语义不变。</td></tr>
+                        <tr><td>想让面板贴屏幕底部、占满宽度</td><td>弹层默认跟着输入框定位</td><td>传 <code>fixed:true</code>（仍受 <code>isShow</code> 管，内嵌模式别用）。</td></tr>
+                        <tr><td>点“今天”没直接写进输入框，或写完了面板不关</td><td>旧版本要等“确定”，且关不关受 <code>confirmToClose</code> 影响</td><td>v2.0.4 起立即写值；v2.0.5 起弹层写完直接关（内嵌模式仍留面板），带时间时连当前时分秒一起写。</td></tr>
+                        <tr><td><code>MelUi.melDate</code> / <code>MelUi.datePicker</code> 是 undefined</td><td>v2.0.4 已删除这两个冗余别名</td><td>统一用 <code>MelUi.DatePicker</code>（构造器）或全局 <code>melDate</code>（函数）调用。</td></tr>
+                        <tr><td>点了带 <code>disabled</code> 的输入框毫无反应</td><td>v2.1.0 起禁用的元素不响应点击与 <code>show()</code></td><td>这是有意的；要“能看不能改”改用只读，要“某些日子不能选”用 <code>disabledDate</code>。</td></tr>
+                        <tr><td>表单点了“重置”，内嵌面板还停在旧日期</td><td>旧版本不监听外部改值</td><td>v2.1.0 起默认 <code>syncOnChange:true</code>，会监听元素 <code>change</code> 和表单 <code>reset</code>；关掉就自己调 <code>refresh()</code>。</td></tr>
+                        <tr><td>只拨了时分秒，输入框却被写进了日期</td><td>旧版本在免确认模式下拨时间会即时提交</td><td>v2.0.7 起日期面板里只拨时间不反写，必须点日期（或点确定）才写值；纯时间面板仍即时写。</td></tr>
+                    </table>
+
+                    <h3 id="s6-3"><span class="dot">·</span>5.3 数据类</h3>
+                    <table class="tbl">
+                        <tr><th style="width:260px">现象</th><th style="width:300px">原因</th><th>怎么办</th></tr>
+                        <tr><td>日格里没有农历小字</td><td><code>festival</code> 没开，或年份超出 1900–2049</td><td>设 <code>festival:true</code>；超范围的日期组件会安静地不显示，不报错。</td></tr>
+                        <tr><td>干支年比预期差一年</td><td>默认按春节换年，不是按元旦也不是立春</td><td>要立春口径就传 <code>ganzhiYearBy:'lichun'</code>。</td></tr>
+                        <tr><td>周选择的值为什么不是点的那天</td><td><code>type:'week'</code> 有意归一成“这周第一天”</td><td>点周内任意一天都算选中整周，值取周一（<code>weekStart:0</code> 时取周日）；只要周号就把 <code>format</code> 写成 <code>yyyy-w</code>。</td></tr>
+                        <tr><td>季度选择为什么写出来是 1 月 1 日</td><td><code>type:'quarter'</code> 的值取季度首日，<code>format</code> 没写 <code>q</code> 时就只看到日期</td><td>要“2026-3”这种写法，<code>format</code> 用 <code>yyyy-q</code>。</td></tr>
+                        <tr><td>节假日跟国务院公布的放假安排对不上</td><td>内置只标“法定节假日当天”，不内置每年变动的放假/调休表</td><td><code>holiday:true</code> 负责标红；哪几天调休上班用 <code>workdays</code> 传，额外节日用 <code>holidays</code> 补。</td></tr>
+                        <tr><td>分钟列设了 <code>minuteStep</code> 但输入框原来的 12:07 没变</td><td>有意保留：不强行改用户已有的值</td><td>只有当用户主动拨分钟时才吸附到步长；想强制对齐，提交时自己 round 一次。</td></tr>
+                        <tr><td><code>getDate()</code> 返回 <code>null</code></td><td>元素里的字符串与 <code>format</code> 对不上</td><td>先 <code>getValue()</code> 看实际字符串；手输场景建议保持 <code>readOnly:true</code>。</td></tr>
+                        <tr><td>写出去的值秒总是 <code>00</code></td><td>没有时间列时，写值会把时分秒归零</td><td>要秒就 <code>showTime:true</code> + <code>format</code> 带 <code>ss</code>。</td></tr>
+                        <tr><td>范围值想拆成两个字段存库</td><td>元素里存的是一个拼接字符串</td><td>用 <code>getDate()</code>，范围模式直接返回 <code>[起, 止]</code> 两个 Date。</td></tr>
+                        <tr><td>跨时区显示差一天</td><td>组件全程用本地时区构造日期</td><td>跨时区场景在写库前统一转 UTC；不要拿字符串直接比较。</td></tr>
+                        <tr><td>改了开始日期，结束日期自己变空了</td><td>配了 <code>link</code> 且 <code>autoCorrect</code> 默认是 <code>clear</code></td><td>这是联动保护：越界的值会被清掉（走 <code>onClear</code>）。要保留就传 <code>autoCorrect:'clamp'</code> 或 <code>'none'</code>。</td></tr>
+                        <tr><td>范围想限制“最多 31 天”，但用户仍能点远期</td><td>没配 <code>maxSpan</code>，或只在提交里自己判</td><td>传 <code>maxSpan:31</code>：选好起点后超出跨度的日子直接置灰，提交时也会拦并弹提示。</td></tr>
+                    </table>
+                </div>
+
+                <!-- ==================== 七、演示示例 ==================== -->
+                <div class="sec" id="s7">
+                    <h2><span class="no">六</span>演示示例</h2>
+                    <p class="lead">下面每个卡片都能直接操作：上面是真实控件，下面是它跑的代码（深色高亮，跑的就是块里这段）。想改行为，把代码块里那行复制到你自己的页面里调参数即可。</p>
+
+                    <h3 id="demo-d-multi"><span class="dot">·</span>01 一次绑定多个（el）</h3>
+                    <div class="demo">
+                        <div class="demo-h">一个 class 绑三个输入框<span class="tag">可操作</span></div>
+                        <div class="demo-live">
+                            <input type="text" class="dm" placeholder="第一个">
+                            <input type="text" class="dm" placeholder="第二个">
+                            <input type="text" class="dm" placeholder="第三个">
+                        </div>
+                        <pre class="demo-code"><code>// 命中几个就绑几个，各开各的面板、各存各的值
+melDate('.dm', { format: 'yyyy-MM-dd' });</code></pre>
+                    </div>
+
+                    <h3 id="demo-d-trigger"><span class="dot">·</span>02 触发方式（trigger）</h3>
+                    <div class="demo">
+                        <div class="demo-h">按钮触发 + 双击触发<span class="tag">可操作</span></div>
+                        <div class="demo-live">
+                            <span class="mini">
+                                <span class="lbl">外部按钮打开（data-trigger）</span>
+                                <input type="text" id="d-trigger-el" data-trigger="d-trigger-btn" placeholder="点右边按钮">
+                                <button class="btn" id="d-trigger-btn">打开日历</button>
+                            </span>
+                            <span class="mini">
+                                <span class="lbl">双击才打开（trigger:'dblclick'）</span>
+                                <input type="text" id="d-trigger-dbl" placeholder="双击我">
+                            </span>
+                            <span class="mini">
+                                <span class="lbl">按钮触发 + 输入框也能触发（inputTrigger:true）</span>
+                                <input type="text" id="d-trigger-input" data-trigger="d-trigger-input-btn" placeholder="点我，或点右边按钮">
+                                <button class="btn" id="d-trigger-input-btn">打开日历</button>
+                            </span>
+                        </div>
+                        <pre class="demo-code"><code>// ① 按钮触发：输入框上写 data-trigger="按钮的 id"（写在 HTML 里）
+//    &lt;input id="x" data-trigger="btn"&gt;  &lt;button id="btn"&gt;打开&lt;/button&gt;
+melDate('#d-trigger-el', { format: 'yyyy-MM-dd' });
+
+// ② 换触发时机：click（默认）/ dblclick / focus
+melDate('#d-trigger-dbl', { format: 'yyyy-MM-dd', trigger: 'dblclick' });
+
+// ③ data-trigger 模式下，输入框默认只读、只能点按钮开；
+//    inputTrigger:true 让输入框本身也能触发，两个入口都能开
+melDate('#d-trigger-input', {
+    format: 'yyyy-MM-dd',
+    inputTrigger: true
+});</code></pre>
+                    </div>
+
+                    <h3 id="demo-d-cc"><span class="dot">·</span>03 免确认模式（confirmToClose）</h3>
+                    <div class="demo">
+                        <div class="demo-h">无时间列：点一下即写即关 ｜ 有 showTime：点日期也直接关 ｜ 只写 format：补当前时分秒<span class="tag">可操作</span></div>
+                        <div class="demo-live">
+                            <span class="mini">
+                                <span class="lbl">① 无时分秒：点日期立刻写入并关闭</span>
+                                <input type="text" id="d-cc1" placeholder="点一下日期试试">
+                            </span>
+                            <span class="mini">
+                                <span class="lbl">② 有时分秒 + showTime + 免确认：先拨时分秒，再点日期，点完立即写值并关闭</span>
+                                <input type="text" id="d-cc2" placeholder="拨好时间，点日期即写入">
+                            </span>
+                            <span class="mini">
+                                <span class="lbl">③ 只有 format 带 hh:mm:ss、没开 showTime：点日期即写值并关闭，时分秒取当前时间</span>
+                                <input type="text" id="d-cc3" placeholder="点一下就写入 日期 + 当前时分秒">
+                            </span>
+                        </div>
+                        <pre class="demo-code"><code>// ① 没有 showTime：点日期就写值 + 关面板，一眼能看到参数生效
+melDate('#d-cc1', { confirmToClose: false, format: 'yyyy-MM-dd' });
+
+// ② 有 showTime + 免确认：先拨好时分秒，再点日期；点日期那一刻立即写值并关闭。
+//    不拨也行，点日期就用当前时分秒写出去。
+melDate('#d-cc2', {
+    confirmToClose: false,
+    showTime: true,
+    format: 'yyyy-MM-dd hh:mm:ss'
+});
+
+// ③ 只写 format 的时间 token、没有时间列：点日期直接写值并关闭，
+//    空值取系统当前时分秒，输入框已有值则沿用它的时分秒（不是 00:00:00）
+melDate('#d-cc3', {
+    confirmToClose: false,
+    format: 'yyyy-MM-dd hh:mm:ss'
+});</code></pre>
+                    </div>
+                    <div class="note"><b>免确认模式现在的规则很简单：</b>点日期就写值、就关面板，有没有时间列都一样；想连时分秒一起调，就在点日期之前先把时间拨好。想验证“format 带时间、但不给时间列”，看第 ③ 个框：空值补当前时分秒，再次打开则显示输入框里已有的时间。</div>
+
+                    <h3 id="demo-d-theme"><span class="dot">·</span>04 主题换色（theme）</h3>
+                    <div class="demo">
+                        <div class="demo-h">内置 4 套：blue / green / red / dark，外加自定义<span class="tag">可操作</span></div>
+                        <div class="demo-live">
+                            <span class="mini"><span class="lbl">blue（默认）</span><input type="text" id="d-theme-blue" placeholder="默认蓝"></span>
+                            <span class="mini"><span class="lbl">green</span><input type="text" id="d-theme-green" placeholder="绿"></span>
+                            <span class="mini"><span class="lbl">red</span><input type="text" id="d-theme-red" placeholder="红"></span>
+                            <span class="mini"><span class="lbl">dark（暗色）</span><input type="text" id="d-theme-dark" placeholder="暗色"></span>
+                            <span class="mini"><span class="lbl">dark + 范围 + 时间列</span><input type="text" id="d-theme-dark-range" placeholder="暗色下的时间列"></span>
+                            <span class="mini"><span class="lbl">自定义（紫）</span><input type="text" id="d-theme-custom" placeholder="紫"></span>
+                        </div>
+                        <pre class="demo-code"><code>melDate('#d-theme-blue',   { format: 'yyyy-MM-dd' });                 // 默认 blue
+melDate('#d-theme-green',  { format: 'yyyy-MM-dd', theme: 'green' });
+melDate('#d-theme-red',    { format: 'yyyy-MM-dd', theme: 'red' });
+
+// 暗色：面板底、边框、文字、日历格、时间列、底栏一起换
+melDate('#d-theme-dark', { format: 'yyyy-MM-dd', theme: 'dark' });
+
+melDate('#d-theme-dark-range', {
+    format: 'yyyy-MM-dd hh:mm',
+    theme: 'dark', range: true, showTime: true
+});
+
+// 自定义主色：三个色位 bgColor / accentColor / lightColor
+melDate('#d-theme-custom', {
+    format: 'yyyy-MM-dd',
+    theme: { bgColor: '#7b5cff', accentColor: '#6a4ae6', lightColor: '#f2efff' }
+});</code></pre>
+                    </div>
+                    <div class="note"><b>四套内置：</b><code>blue</code>（默认）、<code>green</code>、<code>red</code> 都是亮色，<code>dark</code> 是给暗色中后台用的——只换观感色，主色仍是 <code>#3d6cb3</code>，也可以在暗色上叠自定义：<code>theme: { bgColor:'#7b5cff' }</code>。<br><b>自定义三色位：</b><code>bgColor</code> 主色（选中态）、<code>accentColor</code> 深色（按下 / 悬停）、<code>lightColor</code> 浅色（区间底色），也认 <code>main / deep / light</code> 三个别名；只给主色时，浅色按主色混白 90% 自动算。</div>
+
+                    <h3 id="demo-d-type"><span class="dot">·</span>05 常规选择（面板的形态 · type）</h3>
+                    <div class="demo">
+                        <div class="demo-h">年月日 / 年月 / 年份 / 时分秒<span class="tag">可操作</span></div>
+                        <div class="demo-live">
+                            <span class="mini"><span class="lbl">date：日历，年月日选择（不传 type 就是它）</span><input type="text" id="d-type-date" placeholder="日历"></span>
+                            <span class="mini"><span class="lbl">month：年月，年月选择</span><input type="text" id="d-type-month" placeholder="选年月"></span>
+                            <span class="mini"><span class="lbl">year：年份选择</span><input type="text" id="d-type-year" placeholder="选年"></span>
+                            <span class="mini"><span class="lbl">time：时分秒选择</span><input type="text" id="d-type-time" placeholder="选时间"></span>
+                        </div>
+                        <pre class="demo-code"><code>melDate('#d-type-date',  { format: 'yyyy-MM-dd' });                       // 不写 type，默认就是 date
+melDate('#d-type-month', { type: 'month', format: 'yyyy-MM' });
+melDate('#d-type-year',  { type: 'year',  format: 'yyyy' });
+melDate('#d-type-time',  { type: 'time',  format: 'hh:mm' });</code></pre>
+                    </div>
+                    <div class="note"><b>纯时间范围的先后：</b><code>type:'time'</code> + <code>range:true</code> 只比较时分，不校验“开始早于结束”，所以 <code>22:00 ~ 06:00</code> 这类跨夜时段可以原样保存；需要同一天内校验的话由业务侧在 <code>validate</code> 里判断。</div>
+                    <div class="note"><b>最常用的四个值：</b><code>date</code> 是<b>年月日选择</b>（日历）、<code>month</code> 是<b>年月选择</b>（12 个月份格）、<code>year</code> 是<b>年份选择</b>（12 个年份格）、<code>time</code> 是<b>时分秒选择</b>（纯时间列，没有日历）。<b>另有</b> <code>week</code>（周选择，见 <b>06</b>）与 <code>quarter</code>（季度选择，见 <b>07</b>），就接在本节后面。<br><b>type 默认值是 <code>'date'</code>：</b>不传 <code>type</code> 时，组件会按 <code>format</code> 推断（见 3.7.2）。上面第一个框没写 <code>type</code>，出现的就是日历。</div>
+
+                    <h3 id="demo-d-week"><span class="dot">·</span>06 周选择（type:'week'）</h3>
+                    <div class="demo">
+                        <div class="demo-h">点周内任一天选中整周，左侧是周号列<span class="tag">可操作</span></div>
+                        <div class="demo-live">
+                            <span class="mini"><span class="lbl">单周：值取这周第一天</span><input type="text" id="d-week" placeholder="点一周里任意一天"></span>
+                            <span class="mini"><span class="lbl">只要周号：format 'yyyy-w'</span><input type="text" id="d-week-no" placeholder="输出 2026-48"></span>
+                            <span class="mini"><span class="lbl">周范围：起点周一、终点周日</span><input type="text" id="d-week-range" placeholder="选两周"></span>
+                        </div>
+                        <pre class="demo-code"><code>// 周选择：月日历保留，左侧多一列周号，点一下整行选中
+melDate('#d-week', { type: 'week', format: 'yyyy-MM-dd' });
+
+// 只想要周号：format 写 w，输出 2026-48
+melDate('#d-week-no', { type: 'week', format: 'yyyy-w' });
+
+// 周范围：两端各取整周
+melDate('#d-week-range', { type: 'week', range: true, format: 'yyyy-MM-dd' });</code></pre>
+                    </div>
+                    <div class="note"><b>规则：</b>① 一周从哪天开始由 <code>weekStart</code> 决定（默认 <code>1</code> = 周一）；② 单周值取<b>这周第一天</b>，周范围取“周一 ~ 周日”；③ 周号按 ISO 8601 算，跨年那几天可能归到上一年的最后一周；④ 周选择也能开 <code>showTime</code>，时间是加在这周第一天上的。</div>
+
+                    <h3 id="demo-d-quarter"><span class="dot">·</span>07 季度选择（type:'quarter'）</h3>
+                    <div class="demo">
+                        <div class="demo-h">Q1~Q4 四块，头部切年份<span class="tag">可操作</span></div>
+                        <div class="demo-live">
+                            <span class="mini"><span class="lbl">单季度：输出 yyyy-q</span><input type="text" id="d-quarter" placeholder="点 Q1~Q4"></span>
+                            <span class="mini"><span class="lbl">季度范围</span><input type="text" id="d-quarter-range" placeholder="选两个季度"></span>
+                        </div>
+                        <pre class="demo-code"><code>// 季度选择：点哪块就选哪季，值取该季首日
+melDate('#d-quarter', { type: 'quarter', format: 'yyyy-q' });
+
+melDate('#d-quarter-range', { type: 'quarter', range: true, format: 'yyyy-q' });</code></pre>
+                    </div>
+                    <div class="note"><b>规则：</b>① 值取季度首日（1/1、4/1、7/1、10/1），<code>format</code> 写 <code>q</code> 输出 1~4；② 季度面板带时间没有现实语义，<code>showTime</code> 在 <code>quarter</code> 下会被忽略。</div>
+
+
+                    <h3 id="demo-d-time"><span class="dot">·</span>08 时间列与 format 的关系（showTime）</h3>
+                    <div class="demo">
+                        <div class="demo-h">同开 showTime，列数由 format 决定<span class="tag">可操作</span></div>
+                        <div class="demo-live">
+                            <span class="mini"><span class="lbl">两列：hh:mm</span><input type="text" id="d-time-2" placeholder="时、分"></span>
+                            <span class="mini"><span class="lbl">三列：hh:mm:ss</span><input type="text" id="d-time-3" placeholder="时、分、秒"></span>
+                            <span class="mini"><span class="lbl">format 没时间（仍给三列，但只输出日期）</span><input type="text" id="d-time-n" placeholder="只写日期"></span>
+                            <span class="mini"><span class="lbl">时间列 + 免确认：点日期就写值并关闭</span><input type="text" id="d-time-4" placeholder="点日期立即写入"></span>
+                        </div>
+                        <pre class="demo-code"><code>// 两列：只调时、分
+melDate('#d-time-2', { showTime: true, format: 'yyyy-MM-dd hh:mm' });
+
+// 三列：时、分、秒
+melDate('#d-time-3', { showTime: true, format: 'yyyy-MM-dd hh:mm:ss' });
+
+// format 没有时间 token：列照样给三列（否则没得拨），但写出去只有日期
+melDate('#d-time-n', { showTime: true, format: 'yyyy-MM-dd' });
+
+// 时间列 + confirmToClose:false：点日期立即写值并关闭，不用再点“确定”
+// 想自己拨时分秒，就在点日期之前先拨好；
+// 只拨时间、不点日期不会反写输入框——相当于“我只看看，没选日期就不改值”
+melDate('#d-time-4', {
+    showTime: true,
+    confirmToClose: false,
+    format: 'yyyy-MM-dd hh:mm:ss'
+});</code></pre>
+                    </div>
+
+                    <div class="demo-group">
+                        <div class="demo-group-h" id="demo-g-range">09 时间范围选择</div>
+                    <h3 id="demo-d-range"><span class="dot">·</span>09.1 范围选择：年月日（range）</h3>
+                    <div class="demo">
+                        <div class="demo-h">双面板，左早右晚，倒序自动对调<span class="tag">可操作</span></div>
+                        <div class="demo-live">
+                            <span class="mini"><span class="lbl">默认用 ' ~ ' 连接</span><input type="text" id="d-range" placeholder="点两端日期"></span>
+                        </div>
+                        <pre class="demo-code"><code>melDate('#d-range', {
+    range: true,
+    format: 'yyyy-MM-dd'
+});</code></pre>
+                    </div>
+
+                    <h3 id="demo-d-range-month"><span class="dot">·</span>09.2 范围选择：年月（type:'month' + range）</h3>
+                    <div class="demo">
+                        <div class="demo-h">type:'month' / 'year' + range：按月或按年挑一段<span class="tag">可操作</span></div>
+                        <div class="demo-live">
+                            <span class="mini"><span class="lbl">月份区间（输出 yyyy-MM ~ yyyy-MM）</span><input type="text" id="d-range-month" placeholder="点两端的月份"></span>
+                            <span class="mini"><span class="lbl">年份区间（输出 yyyy ~ yyyy）</span><input type="text" id="d-range-year" placeholder="点两端的年份"></span>
+                        </div>
+                        <pre class="demo-code"><code>// 月份范围：先点起点月、再点终点月
+melDate('#d-range-month', { type: 'month', range: true, format: 'yyyy-MM' });
+
+// 年份范围同理，format 只留 yyyy
+melDate('#d-range-year', { type: 'year', range: true, format: 'yyyy' });</code></pre>
+                    </div>
+
+                    <div class="note"><b>月份 / 年份范围一直就支持，只是之前没写进文档：</b>选中的落点是“该月 1 日 / 该年 1 月 1 日”，再按 <code>format</code> 输出，所以 <code>yyyy-MM</code> 得到 <code>2026-01 ~ 2026-05</code>，<code>yyyy</code> 得到 <code>2020 ~ 2025</code>。</div>
+
+                    <h3 id="demo-d-range-sep"><span class="dot">·</span>09.3 范围分隔符（rangeSeparator）</h3>
+                    <div class="demo">
+                        <div class="demo-h">把 ' ~ ' 换成 ' 至 '<span class="tag">可操作</span></div>
+                        <div class="demo-live">
+                            <span class="mini"><span class="lbl">写入与回读都用 ' 至 '</span><input type="text" id="d-range-sep" placeholder="例如 2026-01-01 至 2026-01-31"></span>
+                        </div>
+                        <pre class="demo-code"><code>melDate('#d-range-sep', {
+    range: true,
+    format: 'yyyy-MM-dd',
+    rangeSeparator: ' 至 '        // 起止连接符，写值和回填都靠它
+});</code></pre>
+                    </div>
+
+                    <h3 id="demo-d-range-time"><span class="dot">·</span>09.4 范围 + 时间（range + showTime）</h3>
+                    <div class="demo">
+                        <div class="demo-h">两端各有时分秒，各自独立：拨完起点再拨终点，互不覆盖；重新点日期也不会把两端时间串成一样<span class="tag">可操作</span></div>
+                        <div class="demo-live">
+                            <span class="mini"><span class="lbl">起止都带 hh:mm</span><input type="text" id="d-range-time" placeholder="选一段日期，再分别拨两端时间"></span>
+                        </div>
+                        <pre class="demo-code"><code>melDate('#d-range-time', {
+    range: true,
+    showTime: true,
+    format: 'yyyy-MM-dd hh:mm'
+});</code></pre>
+                    </div>
+
+                    <h3 id="demo-d-range-tip"><span class="dot">·</span>09.5 范围没选全的提示（range）</h3>
+                    <div class="demo">
+                        <div class="demo-h">只选一端就点“确定”：网格中央弹黄底气泡，不写值也不关<span class="tag">可操作</span></div>
+                        <div class="demo-live">
+                            <span class="mini"><span class="lbl">只点一个日期，然后点“确定”试试</span><input type="text" id="d-range-tip" placeholder="试试只选一半"></span>
+                        </div>
+                        <pre class="demo-code"><code>// 不写额外代码，组件自带拦截：半个区间写不出去
+melDate('#d-range-tip', { range: true, format: 'yyyy-MM-dd' });</code></pre>
+                    </div>
+                    </div>
+
+
+                    <h3 id="demo-d-short"><span class="dot">·</span>10 快捷选项（shortcut）</h3>
+                    <div class="demo">
+                        <div class="demo-h">范围用“一周/一个月/三个月/一年”，单值用“今天/昨天”<span class="tag">可操作</span></div>
+                        <div class="demo-live">
+                            <span class="mini"><span class="lbl">范围 + 快捷菜单</span><input type="text" id="d-short-range" placeholder="左边有几个快捷项"></span>
+                            <span class="mini"><span class="lbl">单值 + 快捷菜单</span><input type="text" id="d-short-single" placeholder="单值也能用"></span>
+                        </div>
+                        <pre class="demo-code"><code>// 范围：val 给 [起, 止]，也可以给函数（入参是实例）
+melDate('#d-short-range', {
+    range: true,
+    format: 'yyyy-MM-dd',
+    shortcut: [
+        { name: '一周',   val: [MelUi.DatePicker.today('yyyy-MM-dd'), MelUi.DatePicker.addDays(7, 'yyyy-MM-dd')] },
+        { name: '一个月', val: [MelUi.DatePicker.today('yyyy-MM-dd'), MelUi.DatePicker.addMonths(1, 'yyyy-MM-dd')] },
+        { name: '三个月', val: function (inst) { return [MelUi.DatePicker.today('yyyy-MM-dd'), MelUi.DatePicker.addMonths(3, 'yyyy-MM-dd')]; } },
+        { name: '一年',   val: [MelUi.DatePicker.today('yyyy-MM-dd'), MelUi.DatePicker.addYears(1, 'yyyy-MM-dd')] }
+    ]
+});
+
+// 单值：同样的结构
+melDate('#d-short-single', {
+    format: 'yyyy-MM-dd',
+    shortcut: [
+        { name: '今天',   val: MelUi.DatePicker.today('yyyy-MM-dd') },
+        { name: '昨天',   val: MelUi.DatePicker.yesterday('yyyy-MM-dd') },
+        { name: '一周后', val: MelUi.DatePicker.addDays(7, 'yyyy-MM-dd') }
+    ]
+});</code></pre>
+                    </div>
+
+                    <div class="demo">
+                        <div class="demo-h">内置键名：写字符串就行，不用再抄函数<span class="tag">可操作</span></div>
+                        <div class="demo-live">
+                            <span class="mini"><span class="lbl">范围：近 7 天 / 本月 / 本季度 / 上一年</span><input type="text" id="d-preset-range" placeholder="左边有四个内置项"></span>
+                            <span class="mini"><span class="lbl">单值：今天 / 明天 / 后天</span><input type="text" id="d-preset-single" placeholder="单值也能用"></span>
+                        </div>
+                        <pre class="demo-code"><code>// 直接写内置键名，组件按“今天”实时算
+melDate('#d-preset-range', {
+    range: true,
+    format: 'yyyy-MM-dd',
+    shortcut: ['last7', 'thisMonth', 'thisQuarter', 'lastYear']
+});
+
+melDate('#d-preset-single', {
+    format: 'yyyy-MM-dd',
+    shortcut: ['today', 'tomorrow', 'dayAfterTomorrow']
+});</code></pre>
+                    </div>
+                    <div class="note"><b>内置项和自定义项能混着写：</b><code>shortcut: ['yesterday', { name: '本季度至今', val: function () { ... } }]</code>。内置的“本月 / 本季 / 本年”都是<b>从周期首日到今天</b>，不是整个周期。</div>
+
+                    <h3 id="demo-d-lunar"><span class="dot">·</span>11 农历与干支（festival）</h3>
+                    <div class="demo">
+                        <div class="demo-h">日格农历小字 + 两种干支口径<span class="tag">可操作</span></div>
+                        <div class="demo-live">
+                            <span class="mini"><span class="lbl">默认口径（春节换年、节气分月）</span><input type="text" id="d-lunar" placeholder="看日格下方小字"></span>
+                            <span class="mini"><span class="lbl">立春换年 + 农历月分月</span><input type="text" id="d-lunar-lichun" placeholder="对比干支"></span>
+                        </div>
+                        <pre class="demo-code"><code>// 打开农历小字
+melDate('#d-lunar', { format: 'yyyy-MM-dd', festival: true });
+
+// 换口径：立春换干支年、按农历月分干支月
+melDate('#d-lunar-lichun', {
+    format: 'yyyy-MM-dd',
+    festival: true,
+    ganzhiYearBy: 'lichun',
+    ganzhiMonthBy: 'lunar'
+});</code></pre>
+                    </div>
+
+                    <div class="demo">
+                        <div class="demo-h">法定节假日红字 + 调休上班日“班”<span class="tag">可操作</span></div>
+                        <div class="demo-live">
+                            <span class="mini"><span class="lbl">holiday:true（国庆、春节、清明都标红）</span><input type="text" id="d-holiday" value="2026-10-05" placeholder="翻到 10 月看"></span>
+                            <span class="mini"><span class="lbl">workdays：把调休上班日标出来</span><input type="text" id="d-workday" value="2026-11-20" placeholder="看 11-28"></span>
+                        </div>
+                        <pre class="demo-code"><code>// 法定节假日：按农历/节气推算，不用每年换数据
+melDate('#d-holiday', { format: 'yyyy-MM-dd', festival: true, holiday: true });
+
+// 调休上班日：哪些天要补班自己传（国务院安排每年变）
+melDate('#d-workday', {
+    format: 'yyyy-MM-dd',
+    holiday: true,
+    workdays: ['2026-11-28'],
+    holidays: { '2026-11-20': '公司年会' }    // 也可补充自定义节日
+});</code></pre>
+                    </div>
+                    <div class="tip"><b>这里只标“法定节假日当天”：</b>元旦、春节（初一~初三）、清明、劳动节、端午、中秋、国庆（10/1~10/3）。<b>放假几天、哪天调休上班</b>属于国务院每年发布的安排，组件不内置死数据，用 <code>workdays</code> 补。<br><b>名字长了怎么办：</b>日格里只有一行小字的位置，<code>'公司年会'</code> 这种 4 个字会被省略号截断（显示成“公司…”），<b>鼠标移到这一天上</b>会弹出提示，里面有一行“节假日：公司年会”，全称都在。</div>
+
+                    <h3 id="demo-d-limit"><span class="dot">·</span>12 日期限制（minDate / maxDate / disabledDate）</h3>
+                    <div class="demo">
+                        <div class="demo-h">minDate / maxDate + disabledDate 禁周末<span class="tag">可操作</span></div>
+                        <div class="demo-live">
+                            <span class="mini"><span class="lbl">只允许 2026 年内</span><input type="text" id="d-limit" placeholder="2026 年才可选"></span>
+                            <span class="mini"><span class="lbl">周末不可选</span><input type="text" id="d-disabled" placeholder="周末是灰的"></span>
+                        </div>
+                        <pre class="demo-code"><code>// 上下限（含边界当天）
+melDate('#d-limit', {
+    format: 'yyyy-MM-dd',
+    minDate: '2026-01-01',
+    maxDate: '2026-12-31'
+});
+
+// 自定义禁用：value 是按 format 格式化后的字符串，date 是 Date
+melDate('#d-disabled', {
+    format: 'yyyy-MM-dd',
+    disabledDate: function (value, date) {
+        var w = date.getDay();
+        return w === 0 || w === 6;   // 周日、周六禁点
     }
 });</code></pre>
-            </div>
-        </div>
+                    </div>
 
-        <!-- 演示8: 日期范围限制 -->
-        <div class="demo-section">
-            <h2>方式八：日期范围限制</h2>
-            <p>设置最小和最大可选日期</p>
-            <div class="demo-row">
-                <div class="form-group">
-                    <label for="demo8">选择日期（限制范围：今天起30天内）</label>
-                    <input type="text" id="demo8" class="form-control" placeholder="点击选择">
-                </div>
-            </div>
-            <div class="code-block">
-                <pre><code>MelDatePicker('#demo8', {
-    minDate: MelDatePicker.today('yyyy-MM-dd'),
-    maxDate: MelDatePicker.addDays(30, 'yyyy-MM-dd')
-});</code></pre>
-            </div>
-        </div>
-
-        <!-- 演示9: confirmToClose参数 -->
-        <div class="demo-section">
-            <h2>方式九：confirmToClose 确定后关闭</h2>
-            <p>控制选择日期后是否需要点击确定按钮才关闭控件</p>
-            <div class="demo-row">
-                <div class="form-group">
-                    <label for="demo9-1">confirmToClose: false（默认，选择即关闭）</label>
-                    <input type="text" id="demo9-1" class="form-control" placeholder="选择日期后自动关闭">
-                </div>
-                <div class="form-group">
-                    <label for="demo9-2">confirmToClose: true（需点确定关闭）</label>
-                    <input type="text" id="demo9-2" class="form-control" placeholder="需点击确定按钮">
-                </div>
-            </div>
-            <div class="code-block">
-                <pre><code>MelDatePicker('#demo9-1', { confirmToClose: false }); // 选择日期后直接关闭
-MelDatePicker('#demo9-2', { confirmToClose: true });  // 选择日期后需点确定才关闭</code></pre>
-            </div>
-        </div>
-
-        <!-- 演示10: 静态方法 -->
-        <div class="demo-section">
-            <h2>静态方法：快捷日期获取</h2>
-            <p>MelDatePicker 提供丰富的静态方法快速获取常用日期</p>
-            <div class="static-methods" id="static-methods"></div>
-            <div class="code-block">
-                <pre><code>// 基础日期
-MelDatePicker.today()           // 今天
-MelDatePicker.tomorrow()        // 明天
-MelDatePicker.yesterday()       // 昨天
-
-// 月/季/年边界
-MelDatePicker.monthFirst()      // 本月第一天
-MelDatePicker.monthLast()       // 本月最后一天
-MelDatePicker.yearFirst()       // 本年第一天
-MelDatePicker.yearLast()        // 本年最后一天
-
-// N天/月/年前后
-MelDatePicker.addDays(7)        // 7天后
-MelDatePicker.addMonths(-1)     // 1个月前
-MelDatePicker.addYears(1)       // 1年后
-
-// 支持传入格式参数
-MelDatePicker.today('yyyy年MM月dd日')</code></pre>
-            </div>
-        </div>
-
-        <!-- API文档 -->
-        <div class="demo-section">
-            <h2>API 文档</h2>
-            <p>MelDatePicker 提供了丰富的配置选项和方法</p>
-            <div class="code-block">
-                <pre><code>// 配置选项
-{
-    format: 'yyyy-MM-dd',      // 日期格式
-    minDate: '1900-01-01',     // 最小日期
-    maxDate: '2099-12-31',     // 最大日期
-    defaultDate: null,         // 输入框默认日期
-    trigger: 'click',          // 触发方式: click/focus
-    inputTrigger: false,       // 按钮模式下输入框是否可触发
-    zIndex: 9999,              // 弹层层级
-    readOnly: true,            // 输入框只读
-    closeOnSelected: true,     // 选择后自动关闭
-    confirmToClose: false,    // 选择日期后是否需要点击确定按钮才关闭
-    
-    // 回调函数
-    onSelect: function(date, dateStr) {},
-    onOk: function(date, dateStr) {},
-    onClear: function() {},
-    onClose: function() {}
+                    <h3 id="demo-d-cb"><span class="dot">·</span>13 回调（onChange / onClear / onError）</h3>
+                    <div class="demo">
+                        <div class="demo-h">onChange / onClear / onOpen / onClose<span class="tag">可操作</span></div>
+                        <div class="demo-live">
+                            <span class="mini"><span class="lbl">改值 / 清空</span><input type="text" id="d-cb" placeholder="选一个或点清空"></span>
+                            <span class="mini"><span class="lbl">开关面板</span><input type="text" id="d-openclose" placeholder="点开或点外面"></span>
+                            <span class="log" id="d-cb-log">回调日志会写在这里</span>
+                        </div>
+                        <pre class="demo-code"><code>function cbLog(msg) {
+    var box = document.getElementById('d-cb-log');
+    box.textContent = msg + '\n' + box.textContent;   // 新的在上
 }
 
-// 实例方法
-picker.setDate(date)
-picker.getDate()
-picker.getValue()
-picker.show()
-picker.hide()
-picker.destroy()
+melDate('#d-cb', {
+    format: 'yyyy-MM-dd',
+    onChange: function (value, date, el) { cbLog('onChange：值=' + value); },
+    onClear:  function (el) { cbLog('onClear：已清空'); }
+});
 
-// 静态方法
-MelDatePicker.today([format])
-MelDatePicker.tomorrow([format])
-MelDatePicker.yesterday([format])
-MelDatePicker.monthFirst([format])
-MelDatePicker.monthLast([format])
-MelDatePicker.yearFirst([format])
-MelDatePicker.yearLast([format])
-MelDatePicker.addDays(n, [format])
-MelDatePicker.addMonths(n, [format])
-MelDatePicker.addYears(n, [format])
-MelDatePicker.format(date, format)
-MelDatePicker.parse(dateStr)</code></pre>
+melDate('#d-openclose', {
+    format: 'yyyy-MM-dd',
+    onOpen:  function (inst) { cbLog('onOpen：面板打开'); },
+    onClose: function (inst) { cbLog('onClose：面板关闭'); }
+});</code></pre>
+                    </div>
+
+                    <h3 id="demo-d-toggle"><span class="dot">·</span>14 toggle 联动（toggle）</h3>
+                    <div class="demo">
+                        <div class="demo-h">翻月翻年数字跟着变，选中值单独给<span class="tag">可操作</span></div>
+                        <div class="demo-live">
+                            <span class="mini"><span class="lbl">打开后连续点“下一月”，看下面的字</span><input type="text" id="d-toggle" placeholder="翻月试试"></span>
+                            <span class="log" id="d-toggle-log">面板视图：—　选中：—</span>
+                        </div>
+                        <pre class="demo-code"><code>melDate('#d-toggle', {
+    format: 'yyyy-MM-dd',
+    toggle: function (info) {
+        document.getElementById('d-toggle-log').textContent =
+            '面板视图：' + info.view.year + '-' + info.view.month + '（' + info.view.mode + '）' +
+            '　选中：' + (info.selected || '—');
+    }
+});</code></pre>
+                    </div>
+                    <div class="note"><b>这段专门验证 v2.0.3 的修复：</b>以前 <code>value</code> 恒等于选中值，翻月数字不动；现在翻月、翻年、切网格、点日期、点快捷、改时间都会触发，<code>value</code> 跟视图走，<code>selected</code> 才是真实选值。</div>
+
+                    <h3 id="demo-d-inline"><span class="dot">·</span>15 内嵌常显（isShow:false）</h3>
+                    <div class="demo">
+                        <div class="demo-h">isShow:false：面板直接铺在页面上<span class="tag">可操作</span></div>
+                        <div class="demo-live">
+                            <span class="mini"><span class="lbl">单值内嵌</span><input type="text" id="d-inline1" placeholder="不弹层"></span>
+                            <span class="mini"><span class="lbl">范围内嵌</span><input type="text" id="d-inline2" placeholder="双面板铺开"></span>
+                            <span class="mini"><span class="lbl">内嵌 + 快捷</span><input type="text" id="d-inline3" placeholder="带左侧菜单"></span>
+                        </div>
+                        <pre class="demo-code"><code>// isShow:false = 不弹层，面板插在输入框后面常显
+melDate('#d-inline1', { isShow: false, format: 'yyyy-MM-dd' });
+
+melDate('#d-inline2', { isShow: false, range: true, format: 'yyyy-MM-dd' });
+
+melDate('#d-inline3', {
+    isShow: false,
+    format: 'yyyy-MM-dd',
+    shortcut: [{ name: '今天', val: MelUi.DatePicker.today('yyyy-MM-dd') }]
+});</code></pre>
+                    </div>
+                    <div class="tip"><b>内嵌不是弹层：</b>它不响应“点外面关闭”，也不会被 Esc 关掉；值仍在 <code>confirmToClose</code> 的规则下写入（内嵌默认写完就留在面板上，便于连续调整）。</div>
+
+                    <h3 id="demo-d-single"><span class="dot">·</span>16 单面板范围（doubleCalendar:false）</h3>
+                    <div class="demo">
+                        <div class="demo-h">只出一块日历，范围语义不变；移动端放不下双面板时用。带时分秒时，时间列只出一套，用「开始 / 结束」切片切换<span class="tag">可操作</span></div>
+                        <div class="demo-live">
+                            <span class="mini"><span class="lbl">单面板范围</span><input type="text" id="d-single-range" placeholder="点两天试试"></span>
+                            <span class="mini"><span class="lbl">单面板 + 时分秒</span><input type="text" id="d-single-time" placeholder="开始 / 结束切片"></span>
+                            <span class="mini"><span class="lbl">对照：默认双面板</span><input type="text" id="d-double-range" placeholder="左右两个月"></span>
+                        </div>
+                        <pre class="demo-code"><code>// 单面板：翻页翻月份，起点终点各点一次
+melDate('#d-single-range', {
+    range: true,
+    doubleCalendar: false,
+    format: 'yyyy-MM-dd'
+});
+
+// 单面板 + 时分秒：时间列只有一套，切片切「开始 / 结束」
+melDate('#d-single-time', {
+    range: true,
+    doubleCalendar: false,
+    showTime: true,
+    format: 'yyyy-MM-dd hh:mm'
+});
+
+// 默认双面板（不写 doubleCalendar 就是这个）
+melDate('#d-double-range', { range: true, format: 'yyyy-MM-dd' });</code></pre>
+                    </div>
+
+                    <h3 id="demo-d-fixed"><span class="dot">·</span>17 底部固定（fixed:true）</h3>
+                    <div class="demo">
+                        <div class="demo-h">面板贴屏幕底部、宽度占满，内容超高自己滚<span class="tag">可操作</span></div>
+                        <div class="demo-live">
+                            <span class="mini"><span class="lbl">fixed:true 的日期框</span><input type="text" id="d-fixed" placeholder="点我看底部抽屉"></span>
+                            <span class="mini"><span class="lbl">fixed + 单面板范围</span><input type="text" id="d-fixed-range" placeholder="底部范围选择"></span>
+                        </div>
+                        <pre class="demo-code"><code>melDate('#d-fixed', { format: 'yyyy-MM-dd', fixed: true });
+
+melDate('#d-fixed-range', {
+    range: true,
+    doubleCalendar: false,
+    fixed: true,
+    format: 'yyyy-MM-dd'
+});</code></pre>
+                    </div>
+
+                    <h3 id="demo-d-disp"><span class="dot">·</span>18 显示格式与存储格式分离（displayFormat）</h3>
+                    <div class="demo">
+                        <div class="demo-h">输入框显示中文，存进表单的仍是 yyyy-MM-dd<span class="tag">可操作</span></div>
+                        <div class="demo-live">
+                            <span class="mini"><span class="lbl">单值：显示 yyyy年MM月dd日</span><input type="text" id="d-disp1" placeholder="选个日期"></span>
+                            <span class="mini"><span class="lbl">范围：起点显示完整、终点只显示 MM-dd</span><input type="text" id="d-disp2" placeholder="选一段日期"></span>
+                        </div>
+                        <div class="api-line">
+                            <span class="api-out" id="disp-out1">getValue()：—</span>
+                        </div>
+                        <div class="api-line">
+                            <span class="api-out" id="disp-out2">getValue()：—</span>
+                        </div>
+                        <pre class="demo-code"><code>melDate('#d-disp1', {
+    format: 'yyyy-MM-dd',              // 存的值
+    displayFormat: 'yyyy年MM月dd日',    // 看到的样子
+    onChange: function (v) {
+        document.getElementById('disp-out1').innerHTML = 'getValue()：' + v;
+    }
+});
+
+melDate('#d-disp2', {
+    range: true,
+    format: 'yyyy-MM-dd',
+    displayFormat: ['yyyy-MM-dd', 'MM-dd'],   // 起点、终点各用一套显示格式
+    displaySeparator: ' 至 ',
+    onChange: function (v) {
+        document.getElementById('disp-out2').innerHTML = 'getValue()：' + v;
+    }
+});</code></pre>
+                    </div>
+                    <div class="tip"><b>开了 displayFormat 之后别读 <code>el.value</code>：</b>它已经变成显示文案了。取真实值用 <code>getValue()</code>，或用 <code>onChange</code> 的第一个参数（永远是 <code>format</code> 标准值）。</div>
+
+                    <h3 id="demo-d-link"><span class="dot">·</span>19 双框联动与跨度限制（link / minSpan / maxSpan）</h3>
+                    <div class="demo">
+                        <div class="demo-h">终点不能早于起点；跨度可短可长（3~10 天、最多 31 天）<span class="tag">可操作</span></div>
+                        <div class="demo-live">
+                            <span class="mini"><span class="lbl">起点（link: '#d-link-e'）</span><input type="text" id="d-link-s" placeholder="先选开始"></span>
+                            <span class="mini"><span class="lbl">终点（最小值跟随起点）</span><input type="text" id="d-link-e" placeholder="再选结束"></span>
+                            <span class="mini"><span class="lbl">范围 + maxSpan:31</span><input type="text" id="d-span" placeholder="最多选 31 天"></span>
+                            <span class="mini"><span class="lbl">范围 + minSpan:3 / maxSpan:10（跨月也算）</span><input type="text" id="d-span-min" placeholder="3~10 天可选"></span>
+                        </div>
+                        <pre class="demo-code"><code>// ① 双框联动：两端互相 link，越界的值按 autoCorrect 处理（默认清空）
+melDate('#d-link-s', { format: 'yyyy-MM-dd', link: '#d-link-e', linkRole: 'start' });
+melDate('#d-link-e', { format: 'yyyy-MM-dd', link: '#d-link-s', linkRole: 'end', autoCorrect: 'clear' });
+
+// ② 跨度限制：选好起点后，超出 31 天的日子直接置灰
+melDate('#d-span', { range: true, format: 'yyyy-MM-dd', maxSpan: 31 });
+
+// ③ 最短 + 最长一起管：请假最少 3 天、最多 10 天
+melDate('#d-span-min', { range: true, format: 'yyyy-MM-dd', minSpan: 3, maxSpan: 10 });</code></pre>
+                    </div>
+                    <div class="note"><b>试法：</b>先在起点选 2026-12-10，再点终点——12-10 之前的日期已经点不动了；把起点改成更晚的日期，原来越界的终点会被自动清空。第三个框（<code>maxSpan:31</code>）选好起点后，第 32 天以后是灰的；第四个框（<code>minSpan:3</code>）选好起点后，<b>3 天以内</b>和<b>10 天以外</b>都是灰的。<br><b>跨度按真实天数算，跨月不会算错</b>：11-26 到 12-01 就是 5 天，不会因为中间隔了一个月被当成 75 天。</div>
+
+                    <h3 id="demo-d-input"><span class="dot">·</span>20 手输解析与校验（validate）</h3>
+                    <div class="demo">
+                        <div class="demo-h">readOnly:false：支持粘贴、支持 20261125，非法输入回滚并提示<span class="tag">可操作</span></div>
+                        <div class="demo-live">
+                            <span class="mini"><span class="lbl">手动输入：试 20261125 / 2026-13-45 / 2026-12-25</span><input type="text" id="d-input" placeholder="手输或粘贴"></span>
+                        </div>
+                        <div class="api-line">
+                            <span class="api-out" id="input-log">onError：—</span>
+                        </div>
+                        <pre class="demo-code"><code>melDate('#d-input', {
+    readOnly: false,                 // 允许手输/粘贴（默认是 true，输入框只读）
+    format: 'yyyy-MM-dd',
+    validate: function (v) {         // 业务校验：返回文案即拦截，不写值也不关面板
+        return v === '2026-12-25' ? '这天是示例禁选日' : '';
+    },
+    onError: function (msg) {        // 解析失败 / 越界 / 校验不通过都会走这里
+        document.getElementById('input-log').innerHTML = 'onError：' + msg;
+    }
+});</code></pre>
+                    </div>
+                    <div class="note"><b>试法：</b>输 <code>20261125</code> 失焦 → 自动变成 <code>2026-11-25</code>；输 <code>2026-13-45</code> → 回滚上一次合法值，输入框描红并出现红字；输 <code>2026-12-25</code> → 触发 <code>validate</code>，同样不写值。</div>
+                    <div class="demo">
+                        <div class="demo-h">错误态：validate 不通过 → 输入框描红 + 下方红字<span class="tag">可操作</span></div>
+                        <div class="demo-live">
+                            <span class="mini"><span class="lbl">只能选工作日（点周六或周日，立刻打回）</span><input type="text" id="d-err" placeholder="选周末会被打回"></span>
+                        </div>
+                        <pre class="demo-code"><code>melDate('#d-err', {
+    format: 'yyyy-MM-dd',
+    confirmToClose: false,          // 点日期就提交，这样点周末立刻能看到打回效果
+    validate: function (v, date) {
+        var w = date.getDay();                       // 0=周日 6=周六
+        return (w === 0 || w === 6) ? '周末不可提交，请选工作日' : '';
+    }
+});</code></pre>
+                    </div>
+                    <div class="note"><b>错误态是组件自己给的：</b><code>validate</code> 返回文案时，组件<b>不写值、不关面板</b>，直接把输入框描红并在下面显示这行字；外面想手动控制也行——<code>inst.setError('请选择有效日期')</code> / <code>inst.clearError()</code>。重新打开面板、成功提交、清空值时错误态会自动清掉。</div>
+
+                    <h3 id="demo-d-granular"><span class="dot">·</span>21 时间粒度与时段限制（minuteStep / timeRange / disabledTime）</h3>
+                    <div class="demo">
+                        <div class="demo-h">30 分钟一档；每天只允许 09:00~18:00<span class="tag">可操作</span></div>
+                        <div class="demo-live">
+                            <span class="mini"><span class="lbl">minuteStep:30</span><input type="text" id="d-gran-step" placeholder="分钟只有 00/30"></span>
+                            <span class="mini"><span class="lbl">timeRange 09:00~18:00</span><input type="text" id="d-gran-range" placeholder="窗口外是灰的"></span>
+                            <span class="mini"><span class="lbl">disabledTime：中午 12~13 点不可约（框里预填 12:30，打开看吸附）</span><input type="text" id="d-gran-dis" value="2026-11-26 12:30" placeholder="12、13 点灰"></span>
+                        </div>
+                        <pre class="demo-code"><code>// 分钟步长：只出 00、30 两档
+melDate('#d-gran-step', { type: 'time', format: 'hh:mm', minuteStep: 30 });
+
+// 每天可选时段（不支持跨天）
+melDate('#d-gran-range', { showTime: true, format: 'yyyy-MM-dd hh:mm', timeRange: ['09:00', '18:00'] });
+
+// 精确禁某个时段：返回数组里的值会置灰
+melDate('#d-gran-dis', {
+    showTime: true,
+    format: 'yyyy-MM-dd hh:mm',
+    disabledTime: function (date, pos) {
+        return { hour: [12, 13] };
+    }
+});</code></pre>
+                    </div>
+                    <div class="note"><b>边界：</b>① <code>minuteStep</code> 只改分钟列，打开时值不在步长上不会强行改（12:07 保留，拨一下才吸附）；② <code>timeRange</code> 是“每天”的窗口，跨天（22:00~次日 02:00）不支持，用 <code>disabledTime</code> 自己算；③ <code>disabledTime</code> 的 <code>pos</code> 是范围端点，0 起点、1 终点；④ <b>打开时若输入框里的时间正好落在禁用集合</b>（比如值是 12:30、而 12/13 点被禁），组件会把它吸附到<b>最近的可选时刻</b>并弹一句“原时间不可选，已调整为 …”，点确定前再校验一次——所以“只拨分钟、什么都不选”也不会把 12 点带出去。</div>
+
+                </div>
+
             </div>
         </div>
-    </div>
 
-    
-    <script src="../src/components/datePicker/index.js"></script>
-    <script>
-        (function() {
-            // 示例1: 两种调用方式
-            new MelDatePicker('#demo1-1', { format: 'yyyy-MM-dd' });
-            MelDatePicker('#demo1-2', { format: 'yyyy-MM-dd' });
-            
-            // 示例2: ID选择器
-            MelDatePicker('#demo2', {
-                format: 'yyyy-MM-dd',
-                minDate: '2020-01-01',
-                maxDate: '2030-12-31'
-            });
-            
-            // 示例3: Class选择器批量触发
-            MelDatePicker('.demo-class', { format: 'yyyy-MM-dd' });
-            
-            // 示例4: data-trigger按钮触发
-            MelDatePicker('#demo4-input', { inputTrigger: false });
-            
-            // 示例5: inputTrigger参数
-            MelDatePicker('#demo5-1-input', { inputTrigger: true });
-            MelDatePicker('#demo5-2-input', { inputTrigger: false });
-            
-            // 示例6: 默认日期
-            MelDatePicker('#demo6-1', { defaultDate: new Date() });
-            MelDatePicker('#demo6-2', { defaultDate: '2024-06-15' });
-            
-            // 示例7: 回调函数
-            MelDatePicker('#demo7', {
-                format: 'yyyy-MM-dd',
-                onSelect: function(date, dateStr) {
-                    document.getElementById('demo7-result').innerText = dateStr;
-                },
-                onClear: function() {
-                    document.getElementById('demo7-result').innerText = '已清空';
+        <div id="toTop">↑</div>
+        <script>
+    (function () {
+        /* ---------- 左侧树：折叠 / 展开 ---------- */
+        var tree = document.getElementById('tree');
+        var allBtn = document.getElementById('treeAll');
+        var nodes = tree.getElementsByTagName('div');
+
+        function collapseNode(node, ul, on) {
+            ul.style.display = on ? 'none' : '';
+            var sign = node.getElementsByTagName('span')[0];
+            if (sign) sign.innerHTML = on ? '+' : '−';
+        }
+
+        for (var i = 0; i < nodes.length; i++) {
+            (function (node) {
+                if (!node.getAttribute('data-g')) return;
+                node.onclick = function (e) {
+                    e = e || window.event;
+                    var t = e.target || e.srcElement;
+                    if (t && t.tagName === 'A') return;          // 点链接只跳转，不折叠
+                    var ul = document.getElementById(node.getAttribute('data-g'));
+                    if (!ul) return;
+                    collapseNode(node, ul, ul.style.display !== 'none');
+                };
+            })(nodes[i]);
+        }
+
+        // 二层父项（如“09 时间范围选择”）右侧的 +/−：点它展开/收起子项，点文字仍然跳转
+        var parents = tree.querySelectorAll ? tree.querySelectorAll('li.tree-parent') : [];
+        for (var pi = 0; pi < parents.length; pi++) {
+            (function (li) {
+                var sign = li.getElementsByTagName('span')[0];
+                if (!sign) return;
+                sign.onclick = function (e) {
+                    e = e || window.event;
+                    if (e.stopPropagation) e.stopPropagation();
+                    e.cancelBubble = true;
+                    var ul = li.getElementsByTagName('ul')[0];
+                    if (ul) collapseNode(li, ul, ul.style.display !== 'none');
+                };
+
+                // 点二层菜单的文字也能展开/收起（照常跳转到对应章节）
+                var pa = li.getElementsByTagName('a')[0];
+                if (pa) {
+                    var toggleByText = function () {
+                        var ul = li.getElementsByTagName('ul')[0];
+                        if (ul) collapseNode(li, ul, ul.style.display !== 'none');
+                    };
+                    // 用监听而不是 onclick：下面的滚动联动会占用 onclick
+                    if (pa.addEventListener) pa.addEventListener('click', toggleByText, false);
+                    else pa.attachEvent('onclick', toggleByText);
                 }
-            });
-            
-            // 示例8: 日期范围限制
-            MelDatePicker('#demo8', {
-                minDate: MelDatePicker.today('yyyy-MM-dd'),
-                maxDate: MelDatePicker.addDays(30, 'yyyy-MM-dd')
-            });
-            
-            // 示例9: confirmToClose参数
-            MelDatePicker('#demo9-1', { confirmToClose: false });
-            MelDatePicker('#demo9-2', { confirmToClose: true });
-            
-            // 示例9: 静态方法演示
-            var staticMethods = [
-                { name: 'today()', value: MelDatePicker.today('yyyy-MM-dd') },
-                { name: 'tomorrow()', value: MelDatePicker.tomorrow('yyyy-MM-dd') },
-                { name: 'yesterday()', value: MelDatePicker.yesterday('yyyy-MM-dd') },
-                { name: 'monthFirst()', value: MelDatePicker.monthFirst('yyyy-MM-dd') },
-                { name: 'monthLast()', value: MelDatePicker.monthLast('yyyy-MM-dd') },
-                { name: 'quarterFirst()', value: MelDatePicker.quarterFirst('yyyy-MM-dd') },
-                { name: 'quarterLast()', value: MelDatePicker.quarterLast('yyyy-MM-dd') },
-                { name: 'yearFirst()', value: MelDatePicker.yearFirst('yyyy-MM-dd') },
-                { name: 'yearLast()', value: MelDatePicker.yearLast('yyyy-MM-dd') },
-                { name: 'lastMonthFirst()', value: MelDatePicker.lastMonthFirst('yyyy-MM-dd') },
-                { name: 'lastMonthLast()', value: MelDatePicker.lastMonthLast('yyyy-MM-dd') },
-                { name: 'lastYearFirst()', value: MelDatePicker.lastYearFirst('yyyy-MM-dd') },
-                { name: 'lastYearLast()', value: MelDatePicker.lastYearLast('yyyy-MM-dd') },
-                { name: 'addDays(7)', value: MelDatePicker.addDays(7, 'yyyy-MM-dd') },
-                { name: 'addDays(-7)', value: MelDatePicker.addDays(-7, 'yyyy-MM-dd') },
-                { name: 'addMonths(1)', value: MelDatePicker.addMonths(1, 'yyyy-MM-dd') },
-                { name: 'addYears(1)', value: MelDatePicker.addYears(1, 'yyyy-MM-dd') },
-                { name: 'now()', value: MelDatePicker.now('yyyy-MM-dd hh:mm:ss') }
-            ];
-            
-            var methodsHtml = '';
-            for (var i = 0; i < staticMethods.length; i++) {
-                var item = staticMethods[i];
-                methodsHtml += '<div class="method-item">' +
-                    '<div class="name">' + item.name + '</div>' +
-                    '<div class="value">' + item.value + '</div>' +
-                '</div>';
+            })(parents[pi]);
+        }
+
+        var allCollapsed = false;
+        allBtn.onclick = function () {
+            allCollapsed = !allCollapsed;
+            var uls = tree.getElementsByTagName('ul');
+            for (var j = 0; j < uls.length; j++) uls[j].style.display = allCollapsed ? 'none' : '';
+            var signs = tree.getElementsByTagName('span');
+            for (var k = 0; k < signs.length; k++) signs[k].innerHTML = allCollapsed ? '+' : '−';
+            allBtn.innerHTML = allCollapsed ? '全部展开' : '全部折叠';
+        };
+
+        /* ---------- 演示：代码块原文直接执行 ---------- */
+        function runDemos() {
+            var blocks = document.querySelectorAll('pre.demo-code');
+            for (var i = 0; i < blocks.length; i++) {
+                (function (pre) {
+                    var code = pre.textContent;
+                    try {
+                        (new Function(code)).call(window);
+                    } catch (err) {
+                        var p = document.createElement('p');
+                        p.className = 'demo-err';
+                        p.textContent = '示例执行出错：' + (err && err.message ? err.message : err);
+                        pre.parentNode.insertBefore(p, pre);
+                        if (window.console && console.error) console.error('[demo]', err);
+                    }
+                })(blocks[i]);
             }
-            document.getElementById('static-methods').innerHTML = methodsHtml;
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', runDemos);
+        } else {
+            runDemos();
+        }
+
+        /* ---------- 代码高亮（CDN 没取到就保持纯文本，不影响阅读） ---------- */
+        function highlightAll() {
+            if (!window.hljs) return;
+            var list = document.querySelectorAll('pre.demo-code code, pre.code code');
+            for (var i = 0; i < list.length; i++) {
+                try { window.hljs.highlightElement(list[i]); } catch (e) {}
+            }
+        }
+        if (document.readyState === 'complete') highlightAll();
+        else window.addEventListener('load', highlightAll);
+
+        /* ---------- 树 / 本页导航：点击高亮 + 滚动联动 ---------- */
+        (function () {
+            var treeLinks = tree.getElementsByTagName('a');
+            var fnav = document.getElementById('fnav');
+            var fLinks = fnav ? fnav.getElementsByTagName('a') : [];
+            var entries = [];              // { id, a, li, node }
+            var i, a, id;
+
+            function parentNode(li) {
+                var ul = li.parentNode, g = '', ds = tree.getElementsByTagName('div'), k;
+                while (ul && ul.id !== 'tree') { if (ul.id) { g = ul.id; break; } ul = ul.parentNode; }
+                if (!g) return null;
+                for (k = 0; k < ds.length; k++) {
+                    if (ds[k].getAttribute('data-g') === g) return ds[k];
+                }
+                return null;
+            }
+            // 树里的叶子按文档顺序收集
+            for (i = 0; i < treeLinks.length; i++) {
+                a = treeLinks[i];
+                if (!a.parentNode || a.parentNode.tagName !== 'LI') continue;
+                id = (a.getAttribute('href') || '').replace('#', '');
+                entries.push({ id: id, a: a, li: a.parentNode, node: parentNode(a.parentNode) });
+            }
+
+            var targets = [];
+            for (i = 0; i < entries.length; i++) {
+                var el = document.getElementById(entries[i].id);
+                if (el) targets.push({ id: entries[i].id, el: el });
+            }
+
+            function markTree(id) {
+                var leafNode = null, j;
+                for (j = 0; j < entries.length; j++) {
+                    var on = entries[j].id === id;
+                    if (entries[j].li.className) entries[j].li.className = entries[j].li.className.replace(/\s*is-on/g, '');
+                    if (on) {
+                        entries[j].li.className = (entries[j].li.className + ' is-on').replace(/^\s+/, '');
+                        leafNode = entries[j].node;
+                    }
+                }
+                // 同组只亮一个父节点
+                var nodes = tree.getElementsByTagName('div');
+                for (j = 0; j < nodes.length; j++) {
+                    if (!nodes[j].getAttribute('data-g')) continue;
+                    nodes[j].className = nodes[j].className.replace(/\s*is-on/g, '');
+                }
+                if (leafNode) leafNode.className += ' is-on';
+            }
+
+            function navId(id) {
+                if (/^s[1-7]$/.test(id)) return id === 's3' ? 's4' : id;
+                if (/^s[1-7]-/.test(id)) return id.charAt(1) === '3' ? 's4' : 's' + id.charAt(1);
+                if (id.indexOf('demo-') === 0) return 's7';
+                return id;
+            }
+
+            function markNav(id) {
+                var j;
+                id = navId(id);
+                for (j = 0; j < fLinks.length; j++) {
+                    var href = (fLinks[j].getAttribute('href') || '').replace('#', '');
+                    var on = href === id;
+                    if (on) fLinks[j].className = 'is-on';
+                    else fLinks[j].className = fLinks[j].className.replace(/\s*is-on/g, '');
+                }
+            }
+
+            function topOf(el) {
+                var y = 0;
+                while (el) { y += el.offsetTop; el = el.offsetParent; }
+                return y;
+            }
+
+            function spy() {
+                var scroll = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
+                var line = scroll + 110;
+                var best = targets.length ? targets[0].id : '';
+                for (var j = 0; j < targets.length; j++) {
+                    if (topOf(targets[j].el) <= line) best = targets[j].id;
+                }
+                if (best) { markTree(best); markNav(best); }
+            }
+
+            // 点击立刻高亮（滚动 spy 之后再修正父节点）
+            for (i = 0; i < entries.length; i++) {
+                (function (e) {
+                    e.a.onclick = function () { markTree(e.id); markNav(e.id); };
+                })(entries[i]);
+            }
+
+            var last = 0;
+            function onSpy() {
+                var now = new Date().getTime();
+                if (now - last < 60) return;      // 简单节流，滚动时不必每帧算
+                last = now;
+                spy();
+            }
+            if (window.addEventListener) window.addEventListener('scroll', onSpy, false);
+            else window.attachEvent('onscroll', onSpy);
+            window.onresize = onSpy;
+            spy();
         })();
-    </script>
-</body>
+
+        /* ---------- 返回顶部 ---------- */
+        var toTop = document.getElementById('toTop');
+        toTop.onclick = function () {
+            window.scrollTo ? window.scrollTo(0, 0) : (document.documentElement.scrollTop = 0);
+        };
+        function onScroll() {
+            var top = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
+            toTop.className = top > 400 ? 'show' : '';
+        }
+        if (window.addEventListener) window.addEventListener('scroll', onScroll, false);
+        else window.attachEvent('onscroll', onScroll);
+        onScroll();
+    })();
+        </script>
+    </body>
 </html>

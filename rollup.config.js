@@ -245,16 +245,22 @@ const copyDemoPlugin = copy({
     {
       // demo 目录自身静态资源原样复制：css
       src: ['demo/**/*.css'],
-      dest: 'release/test/css'
+      dest: 'release/test/style'
+    },
+    {
+      // demo 目录自身静态资源原样复制：js
+      // '!demo/polyfill/**' 的作用：polyfill 目录排除掉，它由下面单独的 target 复制到 release/test/polyfill
+      src: ['demo/**/*.js', '!demo/polyfill/**'],
+      dest: 'release/test/style'
     },
     {
       // demo 目录自身静态资源原样复制：图片
       src: ['demo/**/*.png', 'demo/**/*.jpg', 'demo/**/*.gif'],
-      dest: 'release/test/img'
+      dest: 'release/test/style'
     },
     {
       // polyfill 目录自身静态资源原样复制
-      src: ['demo/**/*.js'],
+      src: ['demo/polyfill/*.js'],
       dest: 'release/test/polyfill'
     }
   ]

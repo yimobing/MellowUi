@@ -1,560 +1,906 @@
 /**
- * ============================================================================
- * MelDatePicker 样式文件
- * ============================================================================
- * 
- * 兼容IE9+、移动端、PC端
- * 
- * @version 1.1.0
- * @author MelDatePicker Team
- * @create 2024-01-01
- * @pubdate 2025-03-12
- * ============================================================================
+ * @File    index.css
+ * @Desc    MelUi DatePicker 日期选择器样式：面板布局、日历网格、时间列、农历小字、底栏按钮
+ * @Version 2.3.4
+ * @Date    2026-11-23
+ * @PubDate 2026-11-26 17:18:33
+ * @Author  ChenMufeng
+ *
+ * ── 说明 ────────────────────────────────────────────────
+ * 1. 只负责控件自身的布局与观感；字体、行高、语义色若已由 core.css 提供，
+ *    这里只取不复制。主题色由 JS 以内联样式写入（支持自定义色值）。
+ * 2. 全程不用 flex、不用 CSS 变量，IE9 可用；列布局走 table。
+ * 3. 面板宽度由 JS 按面板数量计算后写到 style.width，样式里不写死宽度。
+ * 4. 单面板宽 288px（7 列日期格横向铺满，改宽度必须同步改 JS 的 PANE_W）。
+ * 5. 底部固定（fixed:true）时面板贴屏幕底部、宽度占满，定位全部交给 .is-fixed。
+ * 6. 头部不缩进，蓝条铺满整块面板；圆角只给面板外侧的角：
+ *    左上有左侧快捷菜单时归菜单，否则归第一块面板的头；右上永远归最后一块面板的头。
+ * ──────────────────────────────────────────────────────
  */
 
-/* ========== 容器基础样式 ========== */
-@charset "utf-8";
-.mel-dp-container {
-    width: 280px;
-    background: #fff;
+/* ========== 面板容器 ========== */
+.mel-datepicker {
+    position: absolute;
+    display: table;
+    table-layout: fixed;
+    font: 12px/1.5 "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    color: #333;
+    background-color: #fff;
+    border: 1px solid #dcdfe6;
     border-radius: 4px;
-    -webkit-box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
-            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
-    font-family: "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial, sans-serif;
-    font-size: 14px;
-    /* IE9 不支持 opacity 动画，直接显示 */
-    opacity: 1;
-    /* 禁止文本选择 */
+    -webkit-box-shadow: 0 2px 12px rgba(0, 0, 0, .14);
+            box-shadow: 0 2px 12px rgba(0, 0, 0, .14);
+    -webkit-box-sizing: border-box;
+            box-sizing: border-box;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
     -webkit-user-select: none;
     -moz-user-select: none;
     -ms-user-select: none;
     user-select: none;
+    -webkit-touch-callout: none;
 }
 
-/* ========== 头部样式 ========== */
-.mel-dp-header {
-    position: relative; /* 为绝对定位提供参考 */
-    *zoom: 1; /* IE6/7 hasLayout */
-    padding: 12px 40px; /* 左右留出箭头空间 */
-    text-align: center; /* 标题居中 */
-    /* 渐变背景 - IE9 使用 filter */
-    background: #667eea;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    filter: progid:DXImageTransform.Microsoft.gradient(startColorstr='#FF667EEA', endColorstr='#FF764BA2', GradientType=1);
-    border-radius: 4px 4px 0 0;
-    color: #fff;
+.mel-datepicker * {
+    -webkit-box-sizing: border-box;
+            box-sizing: border-box;
 }
 
-/* 头部按钮 - 使用绝对定位 */
-.mel-dp-header-btn {
-    position: absolute;
-    top: 50%;
-    margin-top: -14px; /* 高度的一半，垂直居中 */
-    width: 28px;
-    height: 28px;
+/* 内嵌常显（isShow:false） */
+.mel-datepicker.is-inline {
+    position: static;
+    display: table;
+    table-layout: auto;
+    margin: 0;
+    -webkit-box-shadow: none;
+            box-shadow: none;
+}
+
+/* 底部固定（fixed:true）：贴底、占满宽度，内部超高自己滚 */
+.mel-datepicker.is-fixed {
+    position: fixed;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    top: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 76vh;
+    overflow-y: auto;
+    border-radius: 10px 10px 0 0;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+    -webkit-box-shadow: 0 -2px 12px rgba(0, 0, 0, .14);
+            box-shadow: 0 -2px 12px rgba(0, 0, 0, .14);
+}
+
+/* 占满宽度后，面板按剩余宽度等分，不再死守 288 */
+.mel-datepicker.is-fixed .mel-datepicker-pane {
+    width: auto;
+}
+
+/* ========== 左侧快捷菜单 ========== */
+.mel-datepicker-menu {
+    display: table-cell;
+    width: 84px;
+    vertical-align: top;
+    padding: 6px 0;
+    background-color: #fafafa;
+    border-right: 1px solid #ebeef5;
+    border-top-left-radius: 3px;
+    border-bottom-left-radius: 3px;
+}
+
+.mel-datepicker-menu-item {
+    padding: 0 10px;
     line-height: 28px;
-    text-align: center;
+    color: #606266;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     cursor: pointer;
-    border-radius: 3px;
-    font-size: 16px;
-    font-weight: bold;
 }
 
-.mel-dp-header-btn:hover {
-    background: rgba(255, 255, 255, 0.2);
-    /* IE9 透明度替代 */
-    background: #7d8fec\9; /* IE9 hack */
+.mel-datepicker-menu-item:hover {
+    color: #409eff;
+    background-color: #ecf5ff;
 }
 
-/* 左侧箭头 */
-.mel-dp-prev-year {
-    left: 10px;
+/* ========== 主体 ========== */
+.mel-datepicker-main {
+    display: table-cell;
+    vertical-align: top;
 }
 
-.mel-dp-prev-month {
-    left: 40px;
-}
-
-/* 右侧箭头 */
-.mel-dp-next-month {
-    right: 40px;
-}
-
-.mel-dp-next-year {
-    right: 10px;
-}
-
-/* 头部标题 - 自动居中 */
-.mel-dp-header-title {
-    display: inline-block;
-    font-size: 15px;
-    font-weight: 500;
-    *display: inline; /* IE7 */
-    *zoom: 1; /* IE7 */
-}
-
-.mel-dp-year-btn,
-.mel-dp-month-btn {
-    cursor: pointer;
-    padding: 2px 8px;
-    border-radius: 3px;
-    display: inline-block;
-}
-
-.mel-dp-year-btn:hover,
-.mel-dp-month-btn:hover {
-    background: rgba(255, 255, 255, 0.2);
-    /* IE9 透明度替代 */
-    background: #7d8fec\9; /* IE9 hack */
-}
-
-/* ========== 主体样式 ========== */
-.mel-dp-body {
-    padding: 10px;
-}
-
-/* ========== 周标题 ========== */
-.mel-dp-weeks {
-    *zoom: 1;
-    margin-bottom: 5px;
-    border-bottom: 1px solid #f0f0f0;
-    padding-bottom: 8px;
-}
-
-.mel-dp-weeks:after {
-    content: "";
+.mel-datepicker-panes {
     display: table;
-    clear: both;
+    table-layout: fixed;
+    width: 100%;
 }
 
-.mel-dp-week {
-    float: left;
-    width: 36px;
-    margin: 0 1px;
+/* 不缩进左右：头部蓝条要贴到面板边缘 */
+.mel-datepicker-pane {
+    display: table-cell;
+    width: 288px;
+    vertical-align: top;
+    padding: 0 0 4px 0;
+}
+
+/* 窄屏纵向堆叠 */
+.mel-datepicker-panes.is-stack .mel-datepicker-pane {
+    display: block;
+    width: 100%;
+    border-top: 1px solid #ebeef5;
+}
+
+.mel-datepicker-panes.is-stack .mel-datepicker-pane:first-child {
+    border-top: none;
+}
+
+/* ========== 头部（年月切换） ========== */
+.mel-datepicker-head {
+    position: relative;
+    height: 38px;
+    line-height: 38px;
     text-align: center;
-    color: #999;
+    color: #fff;
+    overflow: hidden;
+}
+
+/* 左上面板角：只有第一块面板且没有左侧菜单时才圆 */
+.mel-datepicker .mel-datepicker-pane:first-child .mel-datepicker-head {
+    border-top-left-radius: 3px;
+}
+
+.mel-datepicker.has-menu .mel-datepicker-pane:first-child .mel-datepicker-head {
+    border-top-left-radius: 0;
+}
+
+/* 右上面板角：永远归最后一块面板 */
+.mel-datepicker .mel-datepicker-pane:last-child .mel-datepicker-head {
+    border-top-right-radius: 3px;
+}
+
+/* 单面板（唯一一块同时是 first 和 last）两个上角都圆 */
+.mel-datepicker:not(.has-menu) .mel-datepicker-pane:only-child .mel-datepicker-head {
+    border-top-left-radius: 3px;
+}
+
+.mel-datepicker-title {
+    display: block;
+    width: 100%;
+    -webkit-box-sizing: border-box;
+    box-sizing: border-box;
+    padding: 0 54px;
+    line-height: 38px;
     font-size: 13px;
-    height: 26px;
-    line-height: 26px;
+    white-space: nowrap;
+    text-align: center;
 }
 
-.mel-dp-weekend {
-    color: #ff6b6b;
+.mel-datepicker-title-btn {
+    display: inline-block;
+    width: 50%;
+    -webkit-box-sizing: border-box;
+    box-sizing: border-box;
+    padding: 0;
+    text-align: center;
+    cursor: pointer;
+    border-radius: 3px;
 }
 
-/* ========== 日期格子 ========== */
-.mel-dp-days {
-    *zoom: 1;
+.mel-datepicker-title-btn:hover {
+    background: rgba(255, 255, 255, .18);
 }
 
-.mel-dp-days:after {
-    content: "";
-    display: table;
-    clear: both;
+.mel-datepicker-title-btn:active {
+    background: rgba(255, 255, 255, .28);
 }
 
-.mel-dp-day {
-    float: left;
-    width: 36px;
-    height: 36px;
+.mel-datepicker-nav {
+    position: absolute;
+    top: 0;
+    width: 24px;
+    height: 38px;
     line-height: 36px;
     text-align: center;
-    cursor: pointer;
-    border-radius: 4px;
-    margin: 1px;
     font-size: 14px;
-}
-
-.mel-dp-day:hover {
-    background: #f5f7fa;
-    color: #667eea;
-}
-
-/* 非本月日期 */
-.mel-dp-other-month {
-    color: #ccc;
-}
-
-/* 周末 */
-.mel-dp-weekend {
-    color: #ff6b6b;
-}
-
-.mel-dp-weekend:hover {
-    color: #ff6b6b;
-    background: #fff5f5;
-}
-
-/* 今天 */
-.mel-dp-today {
-    background: #f0f4ff;
-    color: #667eea;
-    font-weight: bold;
-}
-
-/* 选中日期 */
-.mel-dp-selected {
-    background: #667eea;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    filter: progid:DXImageTransform.Microsoft.gradient(startColorstr='#FF667EEA', endColorstr='#FF764BA2', GradientType=1);
-    color: #fff !important;
-}
-
-.mel-dp-selected:hover {
-    background: #5a6fd6;
-    background: linear-gradient(135deg, #5a6fd6 0%, #693d91 100%);
-    filter: progid:DXImageTransform.Microsoft.gradient(startColorstr='#FF5A6FD6', endColorstr='#FF693D91', GradientType=1);
-    color: #fff !important;
-}
-
-/* 禁用日期 */
-.mel-dp-disabled {
-    color: #ddd !important;
-    cursor: not-allowed;
-    background: none !important;
-}
-
-.mel-dp-disabled:hover {
-    background: none !important;
-    color: #ddd !important;
-}
-
-/* 移动端hover效果 */
-.mel-dp-hover {
-    background: #e8ecff !important;
-}
-
-/* ========== 底部按钮 ========== */
-.mel-dp-footer {
-    *zoom: 1;
-    padding: 10px;
-    border-top: 1px solid #f0f0f0;
-    background: #fafafa;
-    border-radius: 0 0 4px 4px;
-    text-align: right; /* 右对齐 */
-}
-
-.mel-dp-footer:after {
-    content: "";
-    display: table;
-    clear: both;
-}
-
-.mel-dp-btn {
-    display: inline-block;
-    padding: 6px 16px;
-    margin-left: 8px;
-    border: none;
-    border-radius: 3px;
-    cursor: pointer;
-    font-size: 13px;
-    outline: none;
-    *display: inline; /* IE7 inline-block */
-    *zoom: 1; /* IE7 inline-block */
-}
-
-/* 清空按钮 */
-.mel-dp-btn-clear {
-    background: #fff;
-    border: 1px solid #d9d9d9;
-    color: #666;
-}
-
-.mel-dp-btn-clear:hover {
-    border-color: #667eea;
-    color: #667eea;
-}
-
-/* 今天按钮 */
-.mel-dp-btn-today {
-    background: #fff;
-    border: 1px solid #d9d9d9;
-    color: #666;
-}
-
-.mel-dp-btn-today:hover {
-    border-color: #667eea;
-    color: #667eea;
-}
-
-/* 确定按钮 */
-.mel-dp-btn-ok {
-    background: #667eea;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    filter: progid:DXImageTransform.Microsoft.gradient(startColorstr='#FF667EEA', endColorstr='#FF764BA2', GradientType=1);
     color: #fff;
-    border: none;
+    cursor: pointer;
+    opacity: .8;
+    font-family: Arial, sans-serif;
 }
 
-.mel-dp-btn-ok:hover {
-    opacity: 0.9;
-    filter: alpha(opacity=90);
+.mel-datepicker-nav:hover {
+    opacity: 1;
+    background-color: rgba(255, 255, 255, .18);
 }
 
-/* ========== 选择器样式 ========== */
-.mel-dp-selector {
-    padding: 10px;
+.mel-datepicker-nav.is-prev,
+.mel-datepicker-nav.is-prev-year {
+    left: 0;
 }
 
-.mel-dp-selector-header {
-    *zoom: 1;
-    padding: 10px 0;
-    margin-bottom: 10px;
-    border-bottom: 1px solid #f0f0f0;
+.mel-datepicker-nav.is-next,
+.mel-datepicker-nav.is-next-year {
+    right: 0;
+}
+
+.mel-datepicker-nav.is-prev-month {
+    left: 26px;
+}
+
+.mel-datepicker-nav.is-next-month {
+    right: 26px;
+}
+
+/* ========== 主体内容 ========== */
+.mel-datepicker-body {
+    position: relative;
+    padding: 0;
+}
+
+.mel-datepicker-weeks,
+.mel-datepicker-cells {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+
+.mel-datepicker-weeks td {
+    height: 26px;
+    line-height: 26px;
     text-align: center;
+    color: #909399;
+    font-size: 12px;
 }
 
-.mel-dp-selector-header:after {
-    content: "";
-    display: table;
-    clear: both;
+.mel-datepicker-week.is-weekend {
+    color: #606266;
 }
 
-.mel-dp-selector-title {
-    display: inline-block;
-    font-size: 15px;
-    font-weight: 500;
+/* ========== 日历单元格 ========== */
+.mel-datepicker-cells td {
+    height: 40px;
+    padding: 0;
+    text-align: center;
+    vertical-align: middle;
+    cursor: pointer;
+    border-radius: 3px;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.mel-datepicker-cells td:hover {
+    background-color: #f2f6fc;
+}
+
+.mel-datepicker-cell.is-other .mel-datepicker-num,
+.mel-datepicker-cell.is-other .mel-datepicker-lunar {
+    color: #c0c4cc;
+    opacity: .75;
+}
+
+.mel-datepicker-cell.is-disabled {
+    cursor: not-allowed;
+}
+
+.mel-datepicker-cell.is-disabled .mel-datepicker-num,
+.mel-datepicker-cell.is-disabled .mel-datepicker-lunar {
+    color: #c8c9cc;
+    text-decoration: line-through;
+}
+
+.mel-datepicker-cell.is-disabled:hover {
+    background-color: transparent;
+}
+
+.mel-datepicker-num {
+    display: block;
+    height: 17px;
+    line-height: 17px;
+    font-size: 13px;
     color: #333;
 }
 
-.mel-dp-selector-prev {
-    float: left;
-    width: 28px;
-    height: 28px;
-    line-height: 28px;
-    text-align: center;
-    cursor: pointer;
-    border-radius: 3px;
-    color: #667eea;
-    font-weight: bold;
+.mel-datepicker-lunar {
+    display: block;
+    height: 13px;
+    line-height: 13px;
+    font-size: 10px;
+    color: #999;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-.mel-dp-selector-next {
-    float: right;
-    width: 28px;
-    height: 28px;
-    line-height: 28px;
-    text-align: center;
-    cursor: pointer;
-    border-radius: 3px;
-    color: #667eea;
-    font-weight: bold;
-}
-
-.mel-dp-selector-prev:hover,
-.mel-dp-selector-next:hover {
-    background: #f5f7fa;
-}
-
-.mel-dp-selector-body {
-    *zoom: 1;
-}
-
-.mel-dp-selector-body:after {
-    content: "";
-    display: table;
-    clear: both;
-}
-
-.mel-dp-selector-item {
-    float: left;
-    width: 60px;
-    height: 40px;
-    line-height: 40px;
-    text-align: center;
-    cursor: pointer;
-    border-radius: 4px;
-    margin: 3px;
-}
-
-.mel-dp-selector-item:hover {
-    background: #f5f7fa;
-    color: #667eea;
-}
-
-.mel-dp-selector-item.mel-dp-selected {
-    background: #667eea;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    filter: progid:DXImageTransform.Microsoft.gradient(startColorstr='#FF667EEA', endColorstr='#FF764BA2', GradientType=1);
+/* 选中 / 区间内的文字配色（数字用白字，农历小字由 JS 内联覆盖） */
+.mel-datepicker-cell.is-selected .mel-datepicker-num,
+.mel-datepicker-cell.is-selected .mel-datepicker-lunar {
     color: #fff;
 }
 
-/* ========== 响应式设计 ========== */
-
-/* 平板设备 */
-@media screen and (max-width: 768px) {
-    .mel-dp-container {
-        width: 300px;
-    }
-    
-    .mel-dp-day {
-        width: 38px;
-        height: 38px;
-        line-height: 38px;
-    }
-    
-    .mel-dp-week {
-        width: 38px;
-    }
-    
-    .mel-dp-selector-item {
-        width: 65px;
-        height: 44px;
-        line-height: 44px;
-    }
+.mel-datepicker-cell.is-in-range .mel-datepicker-num {
+    color: #606266;
 }
 
-/* 移动端 */
-@media screen and (max-width: 480px) {
-    .mel-dp-container {
-        width: 100%;
-        max-width: 320px;
-        left: 50% !important;
-        margin-left: -160px;
-    }
-    
-    .mel-dp-header {
-        padding: 15px 12px;
-    }
-    
-    .mel-dp-header-btn {
-        width: 32px;
-        height: 32px;
-        line-height: 32px;
-        font-size: 18px;
-    }
-    
-    .mel-dp-header-title {
-        font-size: 16px;
-    }
-    
-    .mel-dp-day {
-        width: 40px;
-        height: 40px;
-        line-height: 40px;
-        font-size: 15px;
-    }
-    
-    .mel-dp-week {
-        width: 40px;
-    }
-    
-    .mel-dp-btn {
-        padding: 8px 20px;
-        font-size: 14px;
-    }
-    
-    .mel-dp-selector-item {
-        width: 70px;
-        height: 48px;
-        line-height: 48px;
-        font-size: 15px;
-    }
+/* 选中年份/月份时无农历小字，单元格内容垂直居中 */
+.mel-datepicker-cell .mel-datepicker-num:only-child {
+    height: 40px;
+    line-height: 40px;
 }
 
-/* 小屏手机 */
+/* ========== 周选择：左侧周号列 + 7 天 ========== */
+.mel-datepicker-weeks.is-week td.mel-datepicker-wnum,
+.mel-datepicker-cells.is-week td.mel-datepicker-wnum {
+    width: 30px;
+    color: #909399;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.mel-datepicker-cells.is-week td.mel-datepicker-wnum {
+    background-color: #fafbfc;
+    border-right: 1px solid #f0f2f5;
+    border-radius: 0;
+}
+
+.mel-datepicker-cells.is-week td.mel-datepicker-wnum:hover {
+    background-color: #f2f6fc;
+    color: #409eff;
+}
+
+/* 节假日 / 调休小字：节假日红、调休上班日橙 */
+.mel-datepicker-lunar.is-holiday {
+    color: #f56c6c;
+    font-weight: 600;
+}
+
+.mel-datepicker-lunar.is-workday {
+    color: #e6a23c;
+    font-weight: 600;
+}
+
+/* ========== 年 / 月 / 季度 网格 ========== */
+.mel-datepicker-grid {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+
+.mel-datepicker-grid td {
+    height: 56px;
+    text-align: center;
+    vertical-align: middle;
+    font-size: 13px;
+    color: #333;
+    cursor: pointer;
+    border-radius: 3px;
+}
+
+.mel-datepicker-grid td:hover {
+    background-color: #f2f6fc;
+}
+
+/* 季度：四块 Q1~Q4 */
+.mel-datepicker-grid.is-quarter td {
+    height: 74px;
+    vertical-align: middle;
+}
+
+.mel-datepicker-q {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 20px;
+}
+
+.mel-datepicker-q-range {
+    display: block;
+    font-size: 11px;
+    color: #909399;
+    line-height: 14px;
+}
+
+.mel-datepicker-grid.is-quarter td.is-selected .mel-datepicker-q-range {
+    color: #fff;
+    opacity: .85;
+}
+
+/* ========== 时间列 ========== */
+.mel-datepicker-time {
+    border-top: 1px solid #ebeef5;
+    margin-top: 2px;
+}
+
+.mel-datepicker-caption {
+    padding: 7px 12px;
+    background: #f5f7fa;
+    border-bottom: 1px solid #ebeef5;
+    color: #606266;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .5px;
+    text-align: center;
+}
+
+.mel-datepicker-time-title {
+    padding: 4px 4px 5px;
+    color: #909399;
+    font-size: 12px;
+    text-align: center;
+    border-left: 1px solid #ebeef5;
+    border-bottom: 1px solid #ebeef5;
+}
+
+/* 单面板范围：开始 / 结束 切片（一套时间列，切换当前编辑端） */
+.mel-datepicker-timeseg {
+    overflow: hidden;
+    padding: 6px 6px 2px;
+}
+
+.mel-datepicker-timeseg-item {
+    float: left;
+    width: 48%;
+    height: 26px;
+    line-height: 24px;
+    -webkit-box-sizing: border-box;
+    box-sizing: border-box;
+    border: 1px solid #dcdfe6;
+    background: #f7f8fa;
+    color: #606266;
+    font-size: 12px;
+    text-align: center;
+    cursor: pointer;
+    border-radius: 3px;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+     -ms-user-select: none;
+         user-select: none;
+}
+
+.mel-datepicker-timeseg-item + .mel-datepicker-timeseg-item {
+    width: 48%;
+    margin-left: 4%;
+}
+
+.mel-datepicker-timeseg-item i {
+    font-style: normal;
+    margin-left: 4px;
+    color: #909399;
+    font-size: 12px;
+}
+
+.mel-datepicker-timeseg-item:hover {
+    border-color: #c0c4cc;
+    background: #f2f4f7;
+}
+
+.mel-datepicker-timeseg-item.is-on {
+    color: #fff;
+    font-weight: 600;
+}
+
+.mel-datepicker-timeseg-item.is-on i {
+    color: #fff;
+    opacity: .9;
+}
+
+.mel-datepicker-time-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+
+.mel-datepicker-time-cell {
+    vertical-align: top;
+    padding: 0 2px;
+}
+
+.mel-datepicker-time-label {
+    padding: 2px 0 4px 0;
+    text-align: center;
+    color: #909399;
+    font-size: 11px;
+}
+
+.mel-datepicker-time-col {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    height: 120px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    border: 1px solid #ebeef5;
+    border-radius: 3px;
+    background-color: #fff;
+    -webkit-overflow-scrolling: touch;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* 窄滚动条，别把 60 个分钟数挤成一列细线 */
+.mel-datepicker-time-col::-webkit-scrollbar {
+    width: 6px;
+    height: 0;
+}
+
+.mel-datepicker-time-col::-webkit-scrollbar-thumb {
+    background-color: #dcdfe6;
+    border-radius: 3px;
+}
+
+.mel-datepicker-time-col::-webkit-scrollbar-track {
+    background-color: transparent;
+}
+
+/* 去掉上下那两个占高度的箭头按钮，列里多显示一行数字 */
+.mel-datepicker-time-col::-webkit-scrollbar-button {
+    width: 0;
+    height: 0;
+    display: none;
+}
+
+.mel-datepicker-time-item {
+    height: 24px;
+    line-height: 24px;
+    text-align: center;
+    color: #606266;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.mel-datepicker-time-item:hover {
+    background-color: #f2f6fc;
+    color: #409eff;
+}
+
+/* 步长跳过 / 时段限制导致的不可选项 */
+.mel-datepicker-time-item.is-disabled {
+    color: #c0c4cc;
+    background-color: #fafafa;
+    cursor: not-allowed;
+}
+
+.mel-datepicker-time-item.is-disabled:hover {
+    background-color: #fafafa;
+    color: #c0c4cc;
+}
+
+/* 纯时间模式（无日历）时，时间列加高更好点 */
+.mel-datepicker-time-wrap {
+    padding: 6px 0 0 0;
+}
+
+.mel-datepicker-time-wrap .mel-datepicker-time-col {
+    height: 168px;
+}
+
+/* ========== 底部 ========== */
+.mel-datepicker-footer {
+    height: 40px;
+    line-height: 40px;
+    padding: 0 8px;
+    border-top: 1px solid #ebeef5;
+}
+
+/* 左侧只放已选值文字，不抢按钮的位置 */
+.mel-datepicker-foot-value {
+    float: left;
+    max-width: 52%;
+    line-height: 40px;
+    color: #909399;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 清空 / 今天 / 确定 三个按钮贴右同组 */
+.mel-datepicker-foot-right {
+    float: right;
+    margin-top: 7px;
+    font-size: 0;
+}
+
+.mel-datepicker-btn {
+    display: inline-block;
+    height: 26px;
+    line-height: 24px;
+    padding: 0 12px;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    background-color: #fff;
+    color: #fff;
+    font-size: 12px;
+    text-align: center;
+    vertical-align: top;
+    cursor: pointer;
+    overflow: hidden;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* 浅底按钮：清空 / 今天 */
+.mel-datepicker-btn.is-plain {
+    border-color: #e4e7ed;
+    background-color: #fff;
+    color: #606266;
+}
+
+.mel-datepicker-btn.is-plain:hover {
+    border-color: #c6e2ff;
+    background-color: #ecf5ff;
+    color: #409eff;
+}
+
+.mel-datepicker-btn.is-primary:hover {
+    opacity: .88;
+}
+
+/* 同组按钮之间留 8px，第一个不缩进 */
+.mel-datepicker-btn + .mel-datepicker-btn {
+    margin-left: 8px;
+}
+
+/* 内嵌模式不显示底部操作条（由 JS 决定是否输出，这里兜底） */
+.mel-datepicker.is-inline .mel-datepicker-footer {
+    display: none;
+}
+
+/* ========== 网格内气泡提示（范围未选全 / 请选择日期） ========== */
+/* 手输校验失败：元素描红 + 下方红字提示（v2.1.0） */
+.mel-dp-invalid {
+    border-color: #f56c6c !important;
+}
+
+.mel-datepicker-errtip {
+    position: absolute;
+    left: 0;
+    top: 0;
+    max-width: 260px;
+    padding: 4px 8px;
+    font: 12px/1.5 "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    color: #f56c6c;
+    background-color: #fef0f0;
+    border: 1px solid #fbc4c4;
+    border-radius: 3px;
+    -webkit-box-shadow: 0 1px 6px rgba(0, 0, 0, .08);
+            box-shadow: 0 1px 6px rgba(0, 0, 0, .08);
+    -webkit-box-sizing: border-box;
+            box-sizing: border-box;
+    word-break: break-all;
+}
+
+.mel-datepicker-bubble {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    padding: 8px 10px;
+    background-color: #fdf6ec;
+    border: 1px solid #e6a23c;
+    border-radius: 2px;
+    color: #f56c6c;
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: nowrap;
+    z-index: 2;
+    pointer-events: none;
+}
+
+/* ========== 悬浮提示（农历/干支） ========== */
+.mel-datepicker-tip {
+    position: absolute;
+    min-width: 210px;
+    padding: 8px 10px;
+    background-color: #fff;
+    border: 1px solid #dcdfe6;
+    border-radius: 4px;
+    -webkit-box-shadow: 0 2px 12px rgba(0, 0, 0, .14);
+            box-shadow: 0 2px 12px rgba(0, 0, 0, .14);
+    font: 12px/1.7 "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    color: #606266;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.mel-datepicker-tip-line.is-lunar {
+    color: #909399;
+}
+
+.mel-datepicker-tip-line.is-fest {
+    color: #f56c6c;
+}
+
+/* ========== 小屏兜底 ========== */
 @media screen and (max-width: 360px) {
-    .mel-dp-container {
-        max-width: 280px;
-        margin-left: -140px;
-    }
-    
-    .mel-dp-day {
-        width: 34px;
-        height: 34px;
-        line-height: 34px;
-    }
-    
-    .mel-dp-week {
-        width: 34px;
-    }
-    
-    .mel-dp-selector-item {
-        width: 60px;
-        height: 42px;
-        line-height: 42px;
+    .mel-datepicker-pane {
+        width: 100%;
     }
 }
 
-/* 高分辨率设备 */
-@media screen and (-webkit-min-device-pixel-ratio: 2),
-       screen and (min-resolution: 192dpi) {
-    .mel-dp-container {
-        -webkit-box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
-                box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
-    }
-}
-
-/* 触摸设备优化 */
-@media (hover: none) and (pointer: coarse) {
-    .mel-dp-day {
-        width: 40px;
-        height: 40px;
-        line-height: 40px;
-    }
-    
-    .mel-dp-week {
-        width: 40px;
-    }
-    
-    .mel-dp-header-btn {
-        width: 32px;
-        height: 32px;
-        line-height: 32px;
-    }
-    
-    .mel-dp-btn {
-        padding: 10px 24px;
-    }
-}
-
-/* 横屏模式 */
-@media screen and (max-height: 400px) and (orientation: landscape) {
-    .mel-dp-container {
-        width: 280px;
-    }
-    
-    .mel-dp-header {
-        padding: 8px 10px;
-    }
-    
-    .mel-dp-day {
-        width: 32px;
-        height: 32px;
-        line-height: 32px;
-    }
-    
-    .mel-dp-week {
-        width: 32px;
-    }
-    
-    .mel-dp-footer {
-        padding: 6px 10px;
-    }
-}
-
-/* ========== 打印样式 ========== */
+/* 打印时不出现 */
 @media print {
-    .mel-dp-container {
+    .mel-datepicker,
+    .mel-datepicker-tip {
         display: none !important;
     }
 }
 
-/* ========== 无障碍访问 ========== */
-.mel-dp-day:focus,
-.mel-dp-btn:focus,
-.mel-dp-header-btn:focus {
-    outline: 2px solid #667eea;
-    outline-offset: 1px;
+/* ========== 暗色主题（theme:'dark'） ==========
+   只覆盖“背景 / 边框 / 文字”这三类观感色；主色仍由 JS 内联写入，
+   所以自定义 theme 对象 + dark 也能组合。 */
+.mel-datepicker.is-dark {
+    background-color: #1f2733;
+    border-color: #2c3644;
+    color: #cfd6e4;
+    -webkit-box-shadow: 0 4px 18px rgba(0, 0, 0, .5);
+            box-shadow: 0 4px 18px rgba(0, 0, 0, .5);
 }
 
-/* 高对比度模式 */
-@media screen and (-ms-high-contrast: active) {
-    .mel-dp-container {
-        border: 2px solid;
-    }
-    
-    .mel-dp-selected {
-        border: 2px solid;
-    }
+.mel-datepicker.is-dark .mel-datepicker-weeks td {
+    color: #8b98ab;
+}
+
+.mel-datepicker.is-dark .mel-datepicker-week.is-weekend {
+    color: #b7c2d4;
+}
+
+.mel-datepicker.is-dark .mel-datepicker-cells td:hover,
+.mel-datepicker.is-dark .mel-datepicker-grid td:hover,
+.mel-datepicker.is-dark .mel-datepicker-time-item:hover {
+    background-color: #2a3442;
+}
+
+.mel-datepicker.is-dark .mel-datepicker-num {
+    color: #cfd6e4;
+}
+
+.mel-datepicker.is-dark .mel-datepicker-cell.is-other .mel-datepicker-num,
+.mel-datepicker.is-dark .mel-datepicker-cell.is-other .mel-datepicker-lunar {
+    color: #6b7889;
+}
+
+.mel-datepicker.is-dark .mel-datepicker-lunar {
+    color: #8b98ab;
+}
+
+.mel-datepicker.is-dark .mel-datepicker-cell.is-in-range .mel-datepicker-num {
+    color: #cfd6e4;
+}
+
+.mel-datepicker.is-dark .mel-datepicker-grid td {
+    color: #cfd6e4;
+}
+
+.mel-datepicker.is-dark .mel-datepicker-q-range,
+.mel-datepicker.is-dark .mel-datepicker-time-label,
+.mel-datepicker.is-dark .mel-datepicker-time-title {
+    color: #8b98ab;
+}
+
+.mel-datepicker.is-dark .mel-datepicker-time-title {
+    border-left-color: #2c3644;
+    border-bottom-color: #2c3644;
+}
+
+.mel-datepicker.is-dark .mel-datepicker-cells.is-week td.mel-datepicker-wnum {
+    background-color: #232c3a;
+    border-right-color: #2c3644;
+    color: #8b98ab;
+}
+
+.mel-datepicker.is-dark .mel-datepicker-cells.is-week td.mel-datepicker-wnum:hover {
+    background-color: #2a3442;
+}
+
+.mel-datepicker.is-dark .mel-datepicker-caption {
+    background: #232c3a;
+    border-bottom-color: #2c3644;
+    color: #b7c2d4;
+}
+
+.mel-datepicker.is-dark .mel-datepicker-time {
+    border-top-color: #2c3644;
+}
+
+.mel-datepicker.is-dark .mel-datepicker-timeseg-item {
+    background: #232c3a;
+    border-color: #3a4657;
+    color: #cfd6e4;
+}
+
+.mel-datepicker.is-dark .mel-datepicker-timeseg-item i {
+    color: #8b98ab;
+}
+
+.mel-datepicker.is-dark .mel-datepicker-timeseg-item:hover {
+    background: #2a3442;
+    border-color: #4a586d;
+}
+
+.mel-datepicker.is-dark .mel-datepicker-time-col {
+    background-color: #232c3a;
+    border-color: #2c3644;
+}
+
+.mel-datepicker.is-dark .mel-datepicker-time-item {
+    color: #cfd6e4;
+}
+
+.mel-datepicker.is-dark .mel-datepicker-time-item.is-disabled {
+    background-color: #1a222c;
+    color: #5c6779;
+}
+
+.mel-datepicker.is-dark .mel-datepicker-time-col::-webkit-scrollbar {
+    width: 6px;
+    background-color: #232c3a;
+}
+
+.mel-datepicker.is-dark .mel-datepicker-time-col::-webkit-scrollbar-track,
+.mel-datepicker.is-dark .mel-datepicker-time-col::-webkit-scrollbar-track-piece {
+    background-color: #232c3a;
+}
+
+.mel-datepicker.is-dark .mel-datepicker-time-col::-webkit-scrollbar-thumb {
+    background-color: #3a4658;
+}
+
+.mel-datepicker.is-dark .mel-datepicker-footer {
+    border-top-color: #2c3644;
+}
+
+.mel-datepicker.is-dark .mel-datepicker-foot-value {
+    color: #b7c2d4;
+}
+
+.mel-datepicker.is-dark .mel-datepicker-btn.is-plain {
+    background-color: #232c3a;
+    border-color: #2c3644;
+    color: #cfd6e4;
+}
+
+.mel-datepicker.is-dark .mel-datepicker-btn.is-plain:hover {
+    border-color: #4a5a72;
+    color: #fff;
+}
+
+.mel-datepicker.is-dark .mel-datepicker-menu {
+    border-right-color: #2c3644;
+    background-color: #232c3a;
+}
+
+.mel-datepicker.is-dark .mel-datepicker-menu-item {
+    color: #b7c2d4;
+}
+
+.mel-datepicker.is-dark .mel-datepicker-menu-item:hover {
+    background-color: #2a3442;
+}
+/* 窄屏 / 单面板 / 贴底：底栏改成两行，已选值占满整行，避免 52% 宽度把时间截掉 */
+.mel-datepicker.is-stack .mel-datepicker-footer,
+.mel-datepicker.is-fixed .mel-datepicker-footer,
+.mel-datepicker.has-compact-foot .mel-datepicker-footer {
+    height: auto;
+    padding: 6px 8px 8px;
+}
+
+.mel-datepicker.is-stack .mel-datepicker-foot-value,
+.mel-datepicker.is-fixed .mel-datepicker-foot-value,
+.mel-datepicker.has-compact-foot .mel-datepicker-foot-value {
+    float: none;
+    width: 100%;
+    max-width: none;
+    line-height: 18px;
+    white-space: normal;
+    word-break: break-all;
+}
+
+.mel-datepicker.is-stack .mel-datepicker-foot-right,
+.mel-datepicker.is-fixed .mel-datepicker-foot-right,
+.mel-datepicker.has-compact-foot .mel-datepicker-foot-right {
+    float: none;
+    margin-top: 6px;
+    text-align: right;
 }
