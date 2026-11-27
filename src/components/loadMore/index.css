@@ -1,0 +1,97 @@
+/**
+ * ────────────────────────────────────────────────────────────
+ * @File      index.css
+ * @Desc      MelUi 滚动加载组件样式（触底 / 触顶 / 下拉刷新）
+ * @Version   v1.0.0
+ * @Date      2026-11-27
+ * @PubDate   2026-11-27
+ * @Author    ChenMufeng
+ * ────────────────────────────────────────────────────────────
+ * 说明：
+ *  1. 前缀统一 mel-loadmore，状态类用 is-*，与 mel-datepicker 保持一致。
+ *  2. 不用 flex、不用 CSS 变量、不用 calc 之外的新语法，IE9 下仅失去过渡与转圈动画。
+ *  3. 加载条由组件插入容器首尾，业务内容照常 append / prepend，不需要改结构。
+ * ────────────────────────────────────────────────────────────
+ */
+
+ .mel-loadmore {
+    position: relative;
+}
+
+/* ============ 顶部下拉刷新 / 触顶加载：靠高度撑开 ============ */
+.mel-loadmore-pull,
+.mel-loadmore-top {
+    height: 0;
+    overflow: hidden;
+    text-align: center;
+    background: #f7f9fc;
+    color: #909399;
+    font-size: 12px;
+    line-height: 40px;
+    -webkit-transition: height .18s ease;
+    transition: height .18s ease;
+}
+
+.mel-loadmore-pull.is-pulling,
+.mel-loadmore-pull.is-refreshing,
+.mel-loadmore-pull.is-done,
+.mel-loadmore-top.is-loading,
+.mel-loadmore-top.is-error,
+.mel-loadmore-top.is-finished {
+    border-bottom: 1px solid #f0f2f5;
+}
+
+/* ============ 底部加载条 ============ */
+.mel-loadmore-bottom {
+    padding: 14px 0;
+    text-align: center;
+    color: #909399;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.mel-loadmore-bottom.is-error .mel-loadmore-text {
+    color: #f56c6c;
+    cursor: pointer;
+}
+
+.mel-loadmore-bottom.is-end .mel-loadmore-text,
+.mel-loadmore-top.is-finished .mel-loadmore-text {
+    color: #c0c4cc;
+}
+
+/* ============ 空态 ============ */
+.mel-loadmore-empty {
+    padding: 48px 0;
+    text-align: center;
+    color: #909399;
+    font-size: 13px;
+}
+
+/* ============ 转圈 ============ */
+.mel-loadmore-spin {
+    display: none;
+    width: 14px;
+    height: 14px;
+    margin-right: 6px;
+    border: 2px solid #dcdfe6;
+    border-bottom-color: transparent;
+    border-radius: 50%;
+    vertical-align: -2px;
+    -webkit-animation: mel-loadmore-spin .8s linear infinite;
+    animation: mel-loadmore-spin .8s linear infinite;
+}
+
+.mel-loadmore-bottom.is-loading .mel-loadmore-spin,
+.mel-loadmore-pull.is-refreshing .mel-loadmore-spin,
+.mel-loadmore-top.is-loading .mel-loadmore-spin {
+    display: inline-block;
+}
+
+@-webkit-keyframes mel-loadmore-spin {
+    to { -webkit-transform: rotate(360deg); }
+}
+
+@keyframes mel-loadmore-spin {
+    to { transform: rotate(360deg); }
+}

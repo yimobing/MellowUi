@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MelUI LoadMore 组件设计稿 v0.3</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+        --ink: #1f2937; --ink-2: #475467; --ink-3: #7b8794;
+        --line: #e4e7ec; --bg: #f7f8fa; --paper: #fff;
+        --brand: #1d4ed8; --key: #b42318; --mono-bg: #f1f3f6;
+    }
+    html { scroll-behavior: smooth; }
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+        color: var(--ink); background: var(--bg); font-size: 15px; line-height: 1.75;
+        -webkit-font-smoothing: antialiased;
+    }
+    .layout { display: flex; align-items: flex-start; max-width: 1400px; margin: 0 auto; }
+
+    .side {
+        position: sticky; top: 0; width: 262px; flex: 0 0 262px; height: 100vh;
+        padding: 28px 16px 40px 22px; overflow-y: auto;
+        border-right: 1px solid var(--line); background: var(--paper);
+    }
+    .side .brand { font-size: 13px; letter-spacing: .14em; color: var(--ink-3); margin-bottom: 4px; }
+    .side .title { font-size: 17px; font-weight: 700; margin-bottom: 18px; line-height: 1.4; }
+    .side .title span { display: block; font-size: 12px; font-weight: 400; color: var(--ink-3); margin-top: 6px; }
+    .side ul { list-style: none; }
+    .side li { margin: 2px 0; }
+    .side a {
+        display: block; padding: 5px 10px 5px 12px; border-radius: 5px;
+        color: var(--ink-2); text-decoration: none; font-size: 13.5px;
+        border-left: 2px solid transparent; transition: all .15s;
+    }
+    .side a:hover { background: #f2f4f7; color: var(--brand); border-left-color: var(--brand); }
+    .side .sub a { padding-left: 26px; font-size: 12.5px; color: var(--ink-3); }
+
+    .main { flex: 1 1 auto; min-width: 0; padding: 0 44px 96px; }
+    .topbar {
+        position: sticky; top: 0; z-index: 20;
+        background: rgba(247,248,250,.94); backdrop-filter: blur(6px);
+        border-bottom: 1px solid var(--line);
+        margin: 0 -44px 34px; padding: 14px 44px;
+        display: flex; align-items: center; gap: 14px;
+    }
+    .topbar .doc-title { font-size: 15px; font-weight: 600; }
+    .topbar .badge {
+        font-size: 11px; padding: 2px 8px; border-radius: 20px;
+        background: #eef2ff; color: var(--brand); border: 1px solid #dfe5ff;
+    }
+    .topbar .meta { margin-left: auto; font-size: 12px; color: var(--ink-3); }
+
+    h1 { font-size: 30px; line-height: 1.35; letter-spacing: -.01em; margin: 8px 0 14px; }
+    .lede { font-size: 15px; color: var(--ink-2); max-width: 880px; }
+    .lede strong { color: var(--ink); }
+
+    h2 {
+        font-size: 21px; margin: 54px 0 8px; padding-left: 12px;
+        border-left: 4px solid var(--brand); line-height: 1.5; scroll-margin-top: 72px;
+    }
+    h2 .num { color: var(--brand); font-weight: 700; margin-right: 8px; font-variant-numeric: tabular-nums; }
+    h3 { font-size: 16.5px; margin: 28px 0 8px; scroll-margin-top: 72px; }
+    h4 { font-size: 14.5px; margin: 22px 0 6px; color: var(--ink-2); }
+    p { margin: 10px 0; max-width: 880px; }
+    ul, ol { margin: 8px 0 8px 22px; max-width: 880px; }
+    li { margin: 4px 0; }
+
+    .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+        font-size: 12.5px; background: var(--mono-bg); color: #243043;
+        padding: 1px 5px; border-radius: 3px; white-space: nowrap;
+    }
+    .key { color: var(--key); font-weight: 600; }
+
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 18px 0; max-width: 960px; }
+    .card { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; }
+    .card .cap { font-size: 12px; color: var(--ink-3); letter-spacing: .06em; margin-bottom: 6px; }
+    .card p { margin: 6px 0 0; font-size: 14px; color: var(--ink-2); max-width: none; }
+
+    .warn {
+        background: #fff7f5; border: 1px solid #f5d7d0; border-left: 4px solid var(--key);
+        border-radius: 6px; padding: 14px 18px; margin: 18px 0; max-width: 940px;
+    }
+    .warn .h { font-weight: 700; color: var(--key); font-size: 14px; margin-bottom: 4px; }
+    .warn p { margin: 4px 0 0; font-size: 14px; color: #5b3730; max-width: none; }
+
+    .note {
+        background: #f6f8fb; border: 1px solid var(--line); border-left: 3px solid var(--ink-3);
+        border-radius: 6px; padding: 12px 16px; margin: 16px 0; max-width: 940px;
+        font-size: 14px; color: var(--ink-2);
+    }
+
+    table {
+        width: 100%; border-collapse: collapse; margin: 14px 0 20px;
+        background: var(--paper); font-size: 13.5px;
+        border: 1px solid var(--line); border-radius: 6px; overflow: hidden;
+    }
+    th, td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { background: #f4f6f9; font-weight: 600; font-size: 12.5px; color: var(--ink-2); white-space: nowrap; }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover td { background: #fbfcfd; }
+    .c { text-align: center; }
+    .yes { color: #067647; font-weight: 600; }
+    .no { color: #b42318; font-weight: 600; }
+    .dim { color: var(--ink-3); }
+    .plain { color: var(--ink-2); font-size: 13px; margin-top: 3px; }
+    .plain::before { content: "白话："; color: var(--ink-3); font-size: 12px; }
+
+    .stage { display: inline-block; font-size: 11px; line-height: 1.6; padding: 1px 8px; border-radius: 3px; white-space: nowrap; }
+    .s-init { background: #f2f4f7; color: #475467; }
+    .s-run { background: #ecfdf3; color: #067647; }
+    .s-rebuild { background: #fff6e8; color: #b54708; }
+
+    .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; font-size: 13px; }
+    .flow .st { border: 1px solid var(--line); background: var(--paper); border-radius: 20px; padding: 4px 14px; font-weight: 600; }
+    .flow .st.on { background: #eef2ff; border-color: #c7d2fe; color: var(--brand); }
+    .flow .st.bad { background: #fff1ee; border-color: #f5cdc4; color: var(--key); }
+    .flow .ar { color: var(--ink-3); font-size: 12px; }
+
+    @media (max-width: 900px) {
+        .layout { display: block; }
+        .side { position: static; width: auto; height: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 20px; }
+        .side ul { columns: 2; }
+        .main { padding: 0 20px 60px; }
+        .topbar { margin: 0 -20px 24px; padding: 12px 20px; }
+        .topbar .meta { display: none; }
+        .grid2 { grid-template-columns: 1fr; }
+        h1 { font-size: 24px; }
+    }
+</style>
+</head>
+<body>
+<div class="layout">
+
+    <aside class="side">
+        <div class="brand">MelUI</div>
+        <div class="title">LoadMore 滚动加载组件<span>设计稿 v0.3 · 待评审</span></div>
+        <ul>
+            <li><a href="#s0">00 术语表</a></li>
+            <li><a href="#s1">01 一个内核，两个位置</a></li>
+            <li><a href="#s2">02 调用方式</a></li>
+            <li><a href="#s3">03 六种场景</a></li>
+            <li><a href="#s4">04 三个硬约束</a></li>
+            <li class="sub"><a href="#s41">4.1 触顶只有一个位置</a></li>
+            <li class="sub"><a href="#s42">4.2 载体决定刷新方式</a></li>
+            <li class="sub"><a href="#s43">4.3 双向是两套游标</a></li>
+            <li><a href="#s5">05 分层架构</a></li>
+            <li><a href="#s6">06 状态模型</a></li>
+            <li><a href="#s7">07 判定与测量</a></li>
+            <li><a href="#s8">08 分页策略</a></li>
+            <li class="sub"><a href="#s81">8.1 页码型</a></li>
+            <li class="sub"><a href="#s82">8.2 游标型</a></li>
+            <li class="sub"><a href="#s83">8.3 快照折中</a></li>
+            <li class="sub"><a href="#s84">8.4 重复的四类成因</a></li>
+            <li><a href="#s9">09 参数表</a></li>
+            <li class="sub"><a href="#s91">9.1 位置与滚动</a></li>
+            <li class="sub"><a href="#s92">9.2 分页</a></li>
+            <li class="sub"><a href="#s93">9.3 触发与节奏</a></li>
+            <li class="sub"><a href="#s94">9.4 下拉刷新</a></li>
+            <li class="sub"><a href="#s95">9.5 文案与回调</a></li>
+            <li class="sub"><a href="#s96">9.6 高级参数</a></li>
+            <li><a href="#s10">10 方法与事件</a></li>
+            <li><a href="#s11">11 兼容与降级</a></li>
+            <li><a href="#s12">12 分期交付</a></li>
+            <li><a href="#s13">13 下一步</a></li>
+        </ul>
+    </aside>
+
+    <main class="main">
+        <div class="topbar">
+            <div class="doc-title">MelUI LoadMore 设计稿</div>
+            <div class="badge">v0.3</div>
+            <div class="meta">2026-11-27</div>
+        </div>
+
+        <h1>一个内核，两个位置</h1>
+        <p class="lede">
+            组件只认两个位置：<strong>顶部</strong>和<strong>底部</strong>。底部只发生一件事——追加下一批；
+            顶部可能发生两件事——前插更早一批、下拉刷新，而<strong>这两件事在同一个手指位置上是互斥的</strong>。
+            所有场景都是这两个位置的组合，没有第三种。
+        </p>
+
+        <h2 id="s0"><span class="num">00</span>术语表</h2>
+        <p>这份是唯一真相源。文档、代码注释、CSS 类名、文案 key、演示页，五处都按这一套叫，不再出现第二种说法。</p>
+        <table>
+            <thead><tr><th style="width:130px">术语</th><th>一句话解释</th></tr></thead>
+            <tbody>
+                <tr><td><b>触底</b></td><td>手指向上划，内容滚到接近底部。「上拉加载更多」说的就是它。</td></tr>
+                <tr><td><b>触顶</b></td><td>手指向下拉，内容滚到接近顶部。「滚到顶了」说的是它。</td></tr>
+                <tr><td><b>下拉刷新</b></td><td>已经在顶部了，还继续往下拉，松手才触发。只滚到顶部不算，必须"再拉一下"。</td></tr>
+                <tr><td><b>预加载距离</b></td><td>离边缘还差多少像素就开始加载。不是"滚到底才加载"，是"快到底就提前加载"。</td></tr>
+                <tr><td><b>滚动载体</b></td><td>页面上真正在滚的那个东西。要么是整个页面，要么是某个固定高度的框。</td></tr>
+                <tr><td><b>页码</b></td><td>告诉后端「我要第几页，每页几条」。</td></tr>
+                <tr><td><b>游标</b></td><td>告诉后端「给我比这一条更早的几条」。它是上一批最后一条的身份，不是页码。</td></tr>
+                <tr><td><b>单飞锁</b></td><td>同一时刻只允许一个请求在路上。防止用户连续划拉几下就发出三个请求。</td></tr>
+                <tr><td><b>阻尼</b></td><td>下拉时手指移动和内容移动的折算比例。拉得越远越"沉"，不会一拉到底。</td></tr>
+                <tr><td><b>位置补偿</b></td><td>往顶部插入内容后页面变高，你正在看的内容会被顶下去。补偿就是把滚动条同步往下挪，让你看不出跳动。</td></tr>
+                <tr><td><b>快照</b></td><td>首页请求时后端给一个时间点，后续翻页都限定在这个时间点之前，防止翻页途中新数据插进来。</td></tr>
+            </tbody>
+        </table>
+
+        <h2 id="s1"><span class="num">01</span>一个内核，两个位置</h2>
+        <div class="grid2">
+            <div class="card">
+                <div class="cap"><span>组件负责</span></div>
+                <p>滚动载体、尺寸测量、触底与触顶判定、手势与阻尼、加载状态、加载条外观、防重复、销毁清理。</p>
+            </div>
+            <div class="card">
+                <div class="cap"><span>组件不负责</span></div>
+                <p>发请求、存数据、拼 DOM、业务去重策略、页面布局、tab 显隐。业务自己渲染，组件只给时机。</p>
+            </div>
+        </div>
+        <p>
+            「四种情形都要」不等于做一个万能组件。差异全部收敛成三个开关：滚的是谁
+            <span class="mono">scrollTarget</span>、在哪加载 <span class="mono">mode</span>、怎么翻页
+            <span class="mono">pagination</span>，再加一个下拉刷新开关。
+            <span class="key">这些都在构造时确定，运行中不切模式</span>——切换模式等于换了个组件，应该销毁重建。
+        </p>
+
+        <h2 id="s2"><span class="num">02</span>调用方式</h2>
+        <p>两件事定死：<b>有没有 new 都一样</b>，<b>大小写全都放开</b>，跟 datePicker 一个习惯。</p>
+        <h3>六种写法，拿到的都是同一个实例</h3>
+        <table>
+            <thead><tr><th style="width:330px">写法</th><th>说明</th></tr></thead>
+            <tbody>
+                <tr><td><span class="mono">new MelUi.LoadMore(el, opts)</span></td><td>标准写法</td></tr>
+                <tr><td><span class="mono">new melui.LoadMore(el, opts)</span></td><td>命名空间小写，一样</td></tr>
+                <tr><td><span class="mono">MelUi.loadMore(el, opts)</span></td><td>不写 new，内部自己补，返回值仍是实例，能接着调方法</td></tr>
+                <tr><td><span class="mono">melui.loadMore(el, opts)</span></td><td>不写 new + 命名空间小写</td></tr>
+                <tr><td><span class="mono">MelUi.loadmore(opts)</span></td><td>只传一个对象，容器写在 <span class="mono">opts.el</span> 里</td></tr>
+                <tr><td><span class="mono">melui.loadmore(el)</span></td><td>只给容器，其余全用默认值</td></tr>
+            </tbody>
+        </table>
+        <p>
+            另外给一个快捷工厂 <span class="mono">melLoadMore(el, opts)</span>，对齐 <span class="mono">melDate</span> 的命名习惯；
+            六个入口 + 一个工厂，指向同一个构造器。
+        </p>
+        <h3>只传一个参数时，怎么知道它是容器还是配置</h3>
+        <ul>
+            <li>判断依据是<b>有没有 <span class="mono">nodeType</span></b>：DOM 元素有这个属性，普通对象没有。</li>
+            <li>传 DOM 元素或选择器字符串，当作容器。</li>
+            <li>传普通对象，当作配置，容器从 <span class="mono">opts.el</span> 读；读不到直接抛错，不猜。</li>
+            <li>容器给了两处（第一个参数是元素、配置里又有 <span class="mono">el</span>），以第一个参数为准。</li>
+        </ul>
+        <h3>大小写全放开，理由和 datePicker 一样</h3>
+        <p>
+            项目里 <span class="mono">window.melui</span> 本来就存在，<span class="mono">MelUi.datepicker</span> / <span class="mono">MelUi.datePicker</span> 也是同一个构造器。
+            LoadMore 沿用这个习惯：<b>命名空间</b> <span class="mono">MelUi</span> / <span class="mono">melui</span> 都行，
+            <b>构造器</b> <span class="mono">LoadMore</span> / <span class="mono">loadMore</span> / <span class="mono">loadmore</span> 都行。
+            <span class="key">不要求用户为了一个字母去按 Shift</span>。
+        </p>
+
+        <h2 id="s3"><span class="num">03</span>六种场景，看回调名就知道开哪几个</h2>
+        <p>接入时不用背参数组合，看要用哪几个回调就够了。</p>
+        <table>
+            <thead><tr><th>业务场景</th><th>scrollTarget</th><th>开的回调</th><th>pagination</th></tr></thead>
+            <tbody>
+                <tr><td>新闻 / 商品列表（整页）</td><td><span class="mono">window</span></td><td><span class="mono">onReachBottom</span> + <span class="mono">onPullRefresh</span></td><td><span class="mono">page</span> 或 <span class="mono">cursor</span></td></tr>
+                <tr><td>多 tab 列表（各自独立）</td><td><span class="mono">self</span> / 元素</td><td><span class="mono">onReachBottom</span></td><td><span class="mono">page</span></td></tr>
+                <tr><td>聊天记录 / 评论翻旧</td><td><span class="mono">self</span></td><td><span class="mono">onReachTop</span></td><td><span class="mono">cursor</span></td></tr>
+                <tr><td>双向消息流</td><td><span class="mono">self</span></td><td><span class="mono">onReachTop</span> + <span class="mono">onReachBottom</span></td><td><span class="mono">cursor</span></td></tr>
+                <tr><td>后台长表格 / 日志</td><td><span class="mono">self</span></td><td><span class="mono">onReachBottom</span></td><td><span class="mono">page</span>（要能跳页）</td></tr>
+                <tr><td>瀑布流 / 图墙</td><td><span class="mono">window</span></td><td><span class="mono">onReachBottom</span> + <span class="mono">onPullRefresh</span></td><td><span class="mono">cursor</span></td></tr>
+            </tbody>
+        </table>
+        <div class="note">
+            <b>没有"触顶加载 + 下拉刷新"同时开的场景。</b>表里开了 <span class="mono">onReachTop</span> 的都不开刷新，开刷新的都不开 <span class="mono">onReachTop</span>。原因见 4.1。
+        </div>
+
+        <h2 id="s4"><span class="num">04</span>三个硬约束</h2>
+        <p>不是设计取舍，是物理事实和布局事实。绕不过去，只能构造时校验。</p>
+
+        <h3 id="s41">4.1 触顶只有一个位置，两件事不能同时开</h3>
+        <p>
+            「滚到顶部附近自动加载历史」和「在顶部继续下拉刷新」发生在同一个地方。用户滚到顶部附近，历史加载开始转圈；这时他再往下拉想刷新，手势先被历史加载吃掉——表现成"下拉没反应"或"历史不加载"。
+        </p>
+        <p>
+            <b>做法：</b>同时给 <span class="mono">onReachTop</span> 和 <span class="mono">onPullRefresh</span> 就抛配置错误，
+            <span class="key">不静默挑一个执行</span>。确有页面两个都要，显式开共存开关，并规定刷新优先、历史延后。
+        </p>
+
+        <h3 id="s42">4.2 载体决定刷新方式，不能统一</h3>
+        <div class="grid2">
+            <div class="card">
+                <div class="cap"><span>整页滚动（window）</span></div>
+                <p>刷新只能"在顶部撑开一块高度"把内容挤下去。兼容最好，IE9 也能跑，但每帧重排、iOS 上容易抖，而且不能平移整个页面——会把 fixed 底栏一起带走。</p>
+            </div>
+            <div class="card">
+                <div class="cap"><span>局部滚动（容器）</span></div>
+                <p>可以整体位移，跟手、不重排。代价是容器必须有确定高度，位移只能作用在框内部。</p>
+            </div>
+        </div>
+        <p><b>做法：</b>按载体自动选（<span class="mono">window</span> 撑高、元素位移），<span class="key">不让业务自己判断</span>；想强制统一时用高级参数覆盖。</p>
+
+        <h3 id="s43">4.3 双向加载是两套游标，不是一个布尔</h3>
+        <p>
+            触底和触顶各自持有游标、各自持有"有没有更多"、各自持有状态，共享一把单飞锁。
+            <b>把"加载完了"做成一个全局标记，是这里最容易犯的错</b>：向上翻到最早之后，向下的新消息也会跟着不加载。
+        </p>
+        <div class="warn">
+            <div class="h">旧插件只能另写一个控件，根因就在这</div>
+            <p>一条页码、一个"有没有数据"的标记，天生只能描述一个方向。要让一个组件同时管两个方向，状态必须按位置各存一份。</p>
+        </div>
+
+        <h2 id="s5"><span class="num">05</span>分层架构</h2>
+        <table>
+            <thead><tr><th>层</th><th>职责</th><th>关键点</th><th class="c">可否替换</th></tr></thead>
+            <tbody>
+                <tr><td><b>滚动内核</b></td><td>解析载体、读尺寸、监听滚动与尺寸变化、触底触顶计算、不可见时跳过</td><td>读写分离；尺寸缓存与失效时机</td><td class="c no">否</td></tr>
+                <tr><td><b>加载队列</b></td><td>两套游标、两个结束标记、单飞锁、请求序号、失败与重试、去重</td><td>锁要在发请求前同步置位；失败不推进游标</td><td class="c no">否</td></tr>
+                <tr><td><b>顶部手势</b></td><td>触摸接管、阻尼、阈值、释放判定、位移或撑高</td><td>只在开了下拉刷新时挂载</td><td class="c no">否</td></tr>
+                <tr><td><b>外观层</b></td><td>顶部和底部加载条的 DOM、文案、动画、空态、失败态</td><td>高度固定，避免插入时滚动位置抖动</td><td class="c yes">是</td></tr>
+            </tbody>
+        </table>
+
+        <h2 id="s6"><span class="num">06</span>状态模型</h2>
+        <p>状态按位置分开存：底部一套、顶部一套，刷新态独立且优先级最高。</p>
+        <div class="flow">
+            <span class="st">idle</span><span class="ar">→ 触底 →</span>
+            <span class="st on">loading</span><span class="ar">→ 有更多 →</span>
+            <span class="st">idle</span>
+        </div>
+        <div class="flow">
+            <span class="st on">loading</span><span class="ar">→ 没有更多 →</span>
+            <span class="st">finished</span><span class="ar">　|　</span>
+            <span class="st on">loading</span><span class="ar">→ 失败 →</span>
+            <span class="st bad">error</span><span class="ar">→ 重试 →</span>
+            <span class="st">idle</span>
+        </div>
+        <table>
+            <thead><tr><th>状态</th><th>含义</th><th>谁会进入</th><th>怎么出来</th></tr></thead>
+            <tbody>
+                <tr><td><span class="mono">idle</span></td><td>可触发</td><td>初始、加载成功、点重试</td><td>触底 / 触顶 / 手动加载</td></tr>
+                <tr><td><span class="mono">loading</span></td><td>请求在路上，锁住所有触发</td><td>只能从 idle</td><td>成功或失败</td></tr>
+                <tr><td><span class="mono">finished</span></td><td>这个位置没有更多了</td><td>成功且业务说没更多</td><td>只被刷新或重置复位</td></tr>
+                <tr><td><span class="mono">empty</span></td><td>第一条就没有数据</td><td>首屏成功但 0 条</td><td>刷新</td></tr>
+                <tr><td><span class="mono">error</span></td><td>失败了，可重试</td><td>业务调失败</td><td>点重试 / 再次触底</td></tr>
+                <tr><td><span class="mono">pulling</span></td><td>手指正在拉（只有刷新有）</td><td>触摸开始</td><td>松手 / 回弹</td></tr>
+            </tbody>
+        </table>
+        <p>
+            <span class="key">「空」和「没有更多」必须分开。</span>空是第一条就 0 条，该给空态插画；没有更多是翻到底了，只该给一行小字。旧插件靠"第一页 + 节点没内容"去猜，多 tab 场景会猜错。
+        </p>
+
+        <h2 id="s7"><span class="num">07</span>判定与测量</h2>
+        <h3>触底与触顶</h3>
+        <ul>
+            <li>触底：滚动距离 + 可见高度 + 预加载距离 ≥ 内容总高度。</li>
+            <li>触顶：滚动距离 ≤ 预加载距离。iOS 回弹时滚动距离是负数，一律按 0 处理。</li>
+            <li>浮点误差：iOS 上内容高度是小数，比较前统一向上取整，否则差 0.5 像素永远触发不了。</li>
+            <li>滚动事件按帧合并，避免惯性滚动时每一帧都读一次 DOM。</li>
+        </ul>
+        <h3>看不到的时候不做判定</h3>
+        <p>容器高度为 0，或它在 <span class="mono">display:none</span> 里，直接跳过判定。<span class="key">重新显示时补判一次</span>——这就是"切回 tab 停在底部却不再加载"的解药。</p>
+        <h3>往顶部插内容必须补偿</h3>
+        <p>触顶前插时数据插在列表最前面，插进去的一瞬间页面变高，你正在看的那段被顶下去，滚动条却没动——用户会觉得列表自己跳了。</p>
+        <ul>
+            <li><b>做法：</b>插入前记下内容总高度和滚动位置，插入后把滚动位置加上"新高度 − 旧高度"。必须在同一帧里做完。</li>
+            <li><b>二次补偿：</b>插入项含图片时，图片加载后高度还会变，要再补一次；更省事的办法是给列表项固定占位高度。</li>
+            <li><b>关掉浏览器自动补偿：</b>Chrome 56+ 有 scroll anchoring 会自动做类似的事，和手动补偿叠加会过冲，容器上加 <span class="mono">overflow-anchor:none</span>。</li>
+            <li><b>首次进入聊天：</b>要停在底部，等首屏渲染完再设，早一帧会停在半空。</li>
+            <li><b>顶部加载条不要做"高度展开"动画：</b>那个动画本身就在改高度，会和补偿打架，表现成"拉一下抖三下"。固定高度，只在加载中出现。</li>
+        </ul>
+
+        <h2 id="s8"><span class="num">08</span>分页策略</h2>
+        <h3 id="s81">8.1 页码型</h3>
+        <p>告诉后端「第几页、每页几条」，后端按偏移量取。后台管理、日志、报表这类数据基本不动的列表，它最省事。</p>
+        <p>代价你已经踩过：翻页途中有人插入或删除，偏移量就漂了，表现为重复一条或漏一条。</p>
+        <h3 id="s82">8.2 游标型</h3>
+        <ul>
+            <li>书签是"上一批最后一条的身份"，不是页码。后端拿到它往后取，不关心它排第几，所以插入删除都不影响。</li>
+            <li>游标对组件是<b>不透明值</b>，只存、只透传，<span class="key">绝不解析里面有什么字段</span>。字符串、数字都能用。</li>
+            <li>结束判定：业务明确说没更多 &gt; 游标为空 &gt; 返回条数不足一页（最后这条可关掉，别当唯一依据）。</li>
+            <li>排序键不唯一会漏数据。时间只精确到秒的接口，同一秒有多条，就得用"时间 + 主键"的联合游标。</li>
+            <li>代价：不能跳页。要跳页的列表别用游标。</li>
+        </ul>
+        <h3 id="s83">8.3 快照折中：后端不想改游标时的最优解</h3>
+        <p>
+            你后端现在直接给页码，改游标成本不低。折中方案：<b>首页让后端返回一个"快照时间"或"数据版本号"，后续每页都带上它</b>，后端只取这个时间点之前的数据。
+        </p>
+        <p>
+            翻页期间新插入的记录不会挤进当前列表，翻完刷新一次才看到新内容。前端只多存一个字段，后端每个列表接口加一个可选参数。
+            <span class="key">它治不了"删除导致的漏"，但能治你遇到的"插入导致的重复"。</span>
+        </p>
+        <h3 id="s84">8.4 重复有四类成因，别都赖给分页</h3>
+        <table>
+            <thead><tr><th>成因</th><th>典型现象</th><th>解法</th></tr></thead>
+            <tbody>
+                <tr><td>服务端数据变动</td><td>偶发，只在别人同时操作时出现</td><td>游标型，或 8.3 的快照参数</td></tr>
+                <tr><td>同一页请求发了两次</td><td>稳定复现，日志里同一游标出现两遍</td><td>锁在发请求前同步置位；过期响应按序号丢弃</td></tr>
+                <tr><td>tab 串台</td><td>切到 B 再切回 A，A 里出现 B 的数据</td><td>一个 tab 一个实例；响应回来先校验是不是当前实例</td></tr>
+                <tr><td>前端没清干净</td><td>刷新后列表变成两份</td><td>刷新必须先清空容器，不能靠"第一页覆盖"</td></tr>
+            </tbody>
+        </table>
+        <p>组件能兜底的只有最后一层：可选 <span class="mono">dedupeKey</span>，组件只记"哪些 key 已经渲染过"，重复的直接跳过。<span class="key">只存 key 不存数据</span>，内存可控。默认关闭。</p>
+
+        <h2 id="s9"><span class="num">09</span>参数表</h2>
+        <p>
+            主表只留 19 个，覆盖上面六种场景。每个参数给四样东西：技术说明、白话、改了会看到什么、生效时机。
+            <span class="key">「生效时机」是最容易被忽略的一列</span>——很多"改了没反应"，是因为改了一个只在初始化时读一次的参数。
+        </p>
+
+        <h3 id="s91">9.1 位置与滚动</h3>
+        <table>
+            <thead><tr><th style="width:150px">参数（默认）</th><th style="width:28%">技术说明</th><th>白话 / 改了会看到什么</th><th style="width:80px">生效时机</th></tr></thead>
+            <tbody>
+                <tr>
+                    <td><span class="mono">scrollTarget</span><br><span class="dim">'window'</span></td>
+                    <td>滚动载体。<span class="mono">'window'</span> 整页滚动 / <span class="mono">'self'</span> 组件内部滚动 / 选择器或元素</td>
+                    <td><div class="plain">填 window 是整个页面跟着滚，手机顶部地址栏会自动收起。改成 self 后页面本身不动了，只有那个框在滚，地址栏一直占着。</div></td>
+                    <td><span class="stage s-rebuild">需重建</span></td>
+                </tr>
+                <tr>
+                    <td><span class="mono">height</span><br><span class="dim">0（自动）</span></td>
+                    <td>局部滚动时容器高度，数字按像素，字符串按 CSS 值</td>
+                    <td><div class="plain">框有多高。填 400 就是 400 像素高的框，超出部分在框里滚。不填就按屏幕剩余高度自动算。</div></td>
+                    <td><span class="stage s-run">运行时</span></td>
+                </tr>
+                <tr>
+                    <td><span class="mono">mode</span><br><span class="dim">'bottom'</span></td>
+                    <td>在哪个位置加载：<span class="mono">'bottom'</span> / <span class="mono">'top'</span> / <span class="mono">'both'</span></td>
+                    <td><div class="plain">只管底部、只管顶部、还是两头都管。选 both 之后，往上翻和往下划都会加载，两套游标各自记进度。</div></td>
+                    <td><span class="stage s-rebuild">需重建</span></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3 id="s92">9.2 分页</h3>
+        <table>
+            <thead><tr><th style="width:150px">参数（默认）</th><th style="width:28%">技术说明</th><th>白话 / 改了会看到什么</th><th style="width:80px">生效时机</th></tr></thead>
+            <tbody>
+                <tr>
+                    <td><span class="mono">pagination</span><br><span class="dim">'page'</span></td>
+                    <td>翻页方式：<span class="mono">'page'</span> 页码型 / <span class="mono">'cursor'</span> 游标型</td>
+                    <td><div class="plain">跟后端要数据的方式。page 是"我要第 3 页"；cursor 是"给我比这条更早的 20 条"。后者不会因为别人插入数据而重复。</div></td>
+                    <td><span class="stage s-rebuild">需重建</span></td>
+                </tr>
+                <tr>
+                    <td><span class="mono">pageSize</span><br><span class="dim">20</span></td>
+                    <td>每批条数，同时是"返回不足一批即视为结束"的依据</td>
+                    <td><div class="plain">一次要多少条。填 10，列表一次长 10 条；如果后端只回了 6 条，组件会认为到底了，不再自动加载。</div></td>
+                    <td><span class="stage s-rebuild">需重建</span></td>
+                </tr>
+                <tr>
+                    <td><span class="mono">initialCursor</span><br><span class="dim">null</span></td>
+                    <td>游标型第一次加载用的书签</td>
+                    <td><div class="plain">第一页从哪儿开始。一般留空；要从"某个时间点之后"开始，就把那个时间戳填这儿。</div></td>
+                    <td><span class="stage s-rebuild">需重建</span></td>
+                </tr>
+                <tr>
+                    <td><span class="mono">dedupeKey</span><br><span class="dim">null（关）</span></td>
+                    <td>按哪个字段判断重复，开了由组件兜底过滤</td>
+                    <td><div class="plain">填 id 之后，同一个 id 第二次出现会被直接丢掉，列表里不会出现两条一模一样的。不填就照单全收。</div></td>
+                    <td><span class="stage s-run">运行时</span></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3 id="s93">9.3 触发与节奏</h3>
+        <table>
+            <thead><tr><th style="width:150px">参数（默认）</th><th style="width:28%">技术说明</th><th>白话 / 改了会看到什么</th><th style="width:80px">生效时机</th></tr></thead>
+            <tbody>
+                <tr>
+                    <td><span class="mono">thresholdBottom</span><br><span class="dim">300</span></td>
+                    <td>触底预加载距离（px）</td>
+                    <td><div class="plain">离底部还有多远就开始加载。填 1000，是离底部还有一屏就开始转圈；填 0，是非要滚到最后一像素才加载，用户会看到一小段空白。</div></td>
+                    <td><span class="stage s-run">运行时</span></td>
+                </tr>
+                <tr>
+                    <td><span class="mono">thresholdTop</span><br><span class="dim">100</span></td>
+                    <td>触顶预加载距离（px）</td>
+                    <td><div class="plain">离顶部还有多远就开始加载更早的记录。聊天里一般填 200 到 300，翻上去还没到顶就开始补，看不到断档。</div></td>
+                    <td><span class="stage s-run">运行时</span></td>
+                </tr>
+                <tr>
+                    <td><span class="mono">autoFill</span><br><span class="dim">true</span></td>
+                    <td>首屏不满一屏时自动补页</td>
+                    <td><div class="plain">第一条只回来 3 条、撑不满屏幕时，要不要自动再要一批。<b>关掉要小心</b>：内容不满屏就滚不动，滚不动就永远触发不了，列表会卡在 3 条。</div></td>
+                    <td><span class="stage s-run">运行时</span></td>
+                </tr>
+                <tr>
+                    <td><span class="mono">maxAutoFill</span><br><span class="dim">3</span></td>
+                    <td>连续自动补页的次数上限</td>
+                    <td><div class="plain">防止后端每次都只回 1 条导致无限自动加载。填 1 就是只自动补一次，补完还得用户自己划。</div></td>
+                    <td><span class="stage s-run">运行时</span></td>
+                </tr>
+                <tr>
+                    <td><span class="mono">checkOnShow</span><br><span class="dim">true</span></td>
+                    <td>容器从隐藏变可见时补判一次位置</td>
+                    <td><div class="plain">切回 tab 时，如果上次就停在底部，没有这个补判，用户会以为卡死了——明明到底了却不再加载。</div></td>
+                    <td><span class="stage s-run">运行时</span></td>
+                </tr>
+                <tr>
+                    <td><span class="mono">delay</span><br><span class="dim">0</span></td>
+                    <td>调业务回调之前，先让加载动画显示多少毫秒（ms）；0 表示不等待，动画时长完全由业务耗时决定</td>
+                    <td><div class="plain">只用来调试。填 800，就是先转 0.8 秒圈，转完才发请求、才读数据；填 0，业务 5 秒返回就转 5 秒，1 秒返回就转 1 秒。<b>上线必须置 0</b>，非 0 时控制台会打醒目警告。</div></td>
+                    <td><span class="stage s-run">运行时</span></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3 id="s94">9.4 下拉刷新</h3>
+        <table>
+            <thead><tr><th style="width:150px">参数（默认）</th><th style="width:28%">技术说明</th><th>白话 / 改了会看到什么</th><th style="width:80px">生效时机</th></tr></thead>
+            <tbody>
+                <tr>
+                    <td><span class="mono">pullRefresh.enabled</span><br><span class="dim">false</span></td>
+                    <td>是否启用手势下拉刷新；开了就与触顶加载互斥</td>
+                    <td><div class="plain">开不开"往下拉松手刷新"。开了之后，顶部那条"下拉刷新"的字样才会出现。</div></td>
+                    <td><span class="stage s-run">运行时</span></td>
+                </tr>
+                <tr>
+                    <td><span class="mono">pullRefresh.offset</span><br><span class="dim">60</span></td>
+                    <td>触发刷新的下拉位移（px）</td>
+                    <td><div class="plain">拉多少才肯松手刷新。填 120，要拉很长一截；拉不到就松手，它会自己缩回去，什么也不做。</div></td>
+                    <td><span class="stage s-run">运行时</span></td>
+                </tr>
+            </tbody>
+        </table>
+        <div class="note">
+            下拉刷新不再单独设"最短展示时长"。<b>转圈多久统一由 9.3 里那个 <span class="mono">delay</span> 决定</b>，三个位置一套规则，少一个参数就少一个上线忘改的机会。
+        </div>
+
+        <h3 id="s95">9.5 文案与回调</h3>
+        <p>
+            文案统一放 <span class="mono">text</span> 一个对象里，每项允许字符串或函数（函数能拿到当前状态，做"已加载 20 条"这类动态文案）。
+            需要覆盖：加载中、没有更多、首屏空、加载失败可重试、下拉提示、松手提示、刷新中、刷新成功。
+        </p>
+        <table>
+            <thead><tr><th style="width:190px">回调</th><th>什么时候调</th><th>业务在里面做什么</th></tr></thead>
+            <tbody>
+                <tr><td><span class="mono">onReachBottom</span></td><td>滚到接近底部</td><td>拿"上一批最后一条"去要下一批，渲染到列表尾部，然后告知结果</td></tr>
+                <tr><td><span class="mono">onReachTop</span></td><td>滚到接近顶部</td><td>拿"当前第一条"去要更早的一批，插到列表头部，然后告知结果</td></tr>
+                <tr><td><span class="mono">onPullRefresh</span></td><td>在顶部拉过阈值并松手</td><td>清空列表，重新要第一页，然后告知结果</td></tr>
+            </tbody>
+        </table>
+        <div class="note">
+            <b>三个回调都收到同一个"交代对象"。</b>里面有：位置（bottom / top）、当前页码、当前游标、这是第几次尝试。
+            业务做完事情，从三个出口里选一个告知：成功（带有没有更多、新游标、这次几条）、失败（带错误）、结束（明确到底了）。
+            <b>不需要返回 Promise</b>（IE9 没有），也不会出现"返回 undefined 就弹窗"那类事故。异步回来晚了也没关系，组件按尝试序号丢弃过期响应。
+        </div>
+
+        <h3 id="s96">9.6 高级参数（不进主表，手册里写）</h3>
+        <p>默认值已经够用，第一版先别碰：</p>
+        <ul>
+            <li><span class="mono">finishWhenShortPage</span>：返回不足一页是否视为结束，默认开。后端有 total / hasMore 时以业务返回为准。</li>
+            <li><span class="mono">refreshStrategy</span>：刷新用撑高还是位移，默认按载体自动选。</li>
+            <li><span class="mono">damping</span>：三段阻尼比例，默认 1 / 0.5 / 0.2。</li>
+            <li><span class="mono">allowTopAndRefresh</span>：触顶加载与刷新的共存开关，默认关。</li>
+            <li><span class="mono">lock</span>：初始锁住某个位置。</li>
+            <li><span class="mono">lazyLoad</span>：图片懒加载开关，第三批才做。<b>它不是延时参数</b>，别和主表里的 <span class="mono">delay</span> 混——mescroll 那个 lazyLoad 是"图片进可视区才赋真实地址"，它的 delay 是检查间隔，不是等待时长。</li>
+            <li><span class="mono">onStateChange</span> / <span class="mono">onError</span>：状态变化、错误通知，做外部联动用。</li>
+        </ul>
+
+        <h2 id="s10"><span class="num">10</span>方法与事件</h2>
+        <table>
+            <thead><tr><th style="width:190px">方法</th><th>作用</th><th>注意</th></tr></thead>
+            <tbody>
+                <tr><td><span class="mono">load('bottom'|'top')</span></td><td>手动加载一次</td><td>受锁和结束标记约束，不绕过状态机</td></tr>
+                <tr><td><span class="mono">refresh()</span></td><td>重载第一页</td><td>和手势无关，切 tab、点按钮、定时都能调</td></tr>
+                <tr><td><span class="mono">reset(opts)</span></td><td>换配置重来</td><td>可保留滚动位置，用于 tab 切换</td></tr>
+                <tr><td><span class="mono">setOptions(opts)</span></td><td>运行时改参数</td><td>只接受标了"运行时"的参数，其余返回警告</td></tr>
+                <tr><td><span class="mono">finish('bottom'|'top')</span></td><td>宣告这个位置没有更多</td><td>按位置独立，互不影响</td></tr>
+                <tr><td><span class="mono">fail('bottom'|'top', err)</span></td><td>宣告这个位置失败</td><td><span class="key">不推进游标</span>，重试从原位置继续</td></tr>
+                <tr><td><span class="mono">lock / unlock('bottom'|'top')</span></td><td>禁用 / 恢复某个位置</td><td>按位置独立</td></tr>
+                <tr><td><span class="mono">scrollTo(y, animate)</span></td><td>滚到指定位置</td><td>聊天"回到最新"靠它</td></tr>
+                <tr><td><span class="mono">getState()</span></td><td>取当前状态快照</td><td>调试与外部联动</td></tr>
+                <tr><td><span class="mono">destroy()</span></td><td>解绑所有监听、移除加载条</td><td>多实例必须能干净销毁</td></tr>
+            </tbody>
+        </table>
+
+        <h2 id="s11"><span class="num">11</span>兼容与降级</h2>
+        <p>按 IE9+ 写。下面这些必须内建降级，不能只在文档里提醒业务自己处理。</p>
+        <table>
+            <thead><tr><th>能力</th><th class="c">IE9</th><th class="c">IE10 / 11</th><th class="c">iOS Safari</th><th class="c">Android / Chrome</th></tr></thead>
+            <tbody>
+                <tr><td>数值法触底 / 触顶</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+                <tr><td>撑高式刷新</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+                <tr><td>位移式刷新</td><td class="c">需 -ms- 前缀</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+                <tr><td>CSS 过渡</td><td class="c no">✗ 直接变</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+                <tr><td>CSS 动画（转圈）</td><td class="c no">✗ 静态图</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+                <tr><td>按帧合并滚动事件</td><td class="c no">✗ 定时器兜底</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+                <tr><td>passive 监听</td><td class="c no">✗ 传 false</td><td class="c no">✗</td><td class="c yes">✓</td><td class="c yes">✓ 必须显式 false</td></tr>
+                <tr><td>Promise</td><td class="c no">✗ 不用</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+                <tr><td>Set / Map</td><td class="c no">✗ 用对象</td><td class="c no">✗</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+                <tr><td>IntersectionObserver</td><td class="c no">✗</td><td class="c no">✗</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+                <tr><td>overscroll-behavior</td><td class="c no">✗</td><td class="c no">✗</td><td class="c">部分</td><td class="c yes">✓</td></tr>
+            </tbody>
+        </table>
+        <h3>环境坑要内建成逻辑，不再靠注释提醒</h3>
+        <ul>
+            <li><b>iOS 橡皮筋：</b>滚动位置会是负数，判定前归零；惯性滚动期间滚动事件持续触发，对判定是好事，别关。</li>
+            <li><b>Android 地址栏：</b>UC / QQ 浏览器收起头部时可能不触发滚动和缩放事件。除了首次延迟校验，<b>每次触摸结束再补判一次</b>。</li>
+            <li><b>触摸被打断：</b>必须处理触摸取消（来电、弹窗、系统抢手势），否则下拉条会卡在半空不回收。</li>
+            <li><b>iframe 与微信内嵌：</b>iOS 下页面可能把父窗口认成自己，构造时判断并强制降级为局部滚动。</li>
+            <li><b>Chrome 安卓原生下拉：</b>会和组件抢手势，用 <span class="mono">overscroll-behavior-y:contain</span> 关掉；老内核只能在下拉时阻止默认行为。</li>
+            <li><b>横滑冲突：</b>手势开始后先判方向，横向位移超过阈值就放弃接管，别和轮播、侧滑菜单打架。</li>
+        </ul>
+
+        <h2 id="s12"><span class="num">12</span>分期交付</h2>
+        <table>
+            <thead><tr><th style="width:80px">批次</th><th>范围</th><th>能跑起来的样子</th></tr></thead>
+            <tbody>
+                <tr>
+                    <td><b>第一批</b></td>
+                    <td>滚动内核 + 触底 + 页码型 + 两种载体 + 下拉刷新 + 默认外观 + 生命周期 + 位置补判 + IE9 降级</td>
+                    <td class="key">新闻、商品、tab 列表、后台表格都能接，覆盖大多数列表页</td>
+                </tr>
+                <tr>
+                    <td><b>第二批</b></td>
+                    <td>触顶前插 + 游标型 + 位置补偿 + 去重兜底 + 失败重试</td>
+                    <td class="key">聊天、评论、双向消息流接进来</td>
+                </tr>
+                <tr>
+                    <td><b>第三批</b></td>
+                    <td>IntersectionObserver 可选加速、图片懒加载（lazyLoad）、回到顶部、虚拟列表钩子</td>
+                    <td>性能和体验增强，不影响已接入的页面</td>
+                </tr>
+            </tbody>
+        </table>
+        <p>如果聊天近期就要上，把第二批里的"触顶 + 游标"提前，去重和重试往后放——那两项是锦上添花，不是通路。</p>
+
+        <h2 id="s13"><span class="num">13</span>下一步</h2>
+        <div class="note">
+            <b>文件归属先对齐：</b><span class="mono">demo/</span> 是演示页兼手册，用户能看到；
+            <span class="mono">docs/</span> 只放你自己的内部文档（插件规划、问题汇总），打包发布时不带出去。
+            所以<b>这份设计稿进 docs，组件手册进 demo</b>，两者不要放反。
+        </div>
+        <ol>
+            <li><b>你评审这份 v0.3</b>：重点看第 9 节那 19 个参数，有没有多余的、或者缺的。</li>
+            <li><b>写组件手册（放 demo）</b>：按 datePicker 手册的章节结构，第六节带可操作的调参卡片——手册即实验台，不另开页面。</li>
+            <li><b>写第一批代码</b>：内核 + 状态机 + 触底 + 页码 + 默认外观。先不给聊天用，跑通列表页。</li>
+            <li><b>补第二批</b>：触顶、游标、位置补偿。</li>
+            <li><b>登记入口与日志</b>：<span class="mono">src/index.js</span> 引新组件、<span class="mono">CHANGELOG.md</span> 加条目，漏了就打不进包。</li>
+        </ol>
+        <div class="note">
+            手册里第六节的调参卡片，直接做成可运行的：左边拖 <span class="mono">thresholdBottom</span>、<span class="mono">delay</span>、<span class="mono">pageSize</span>，右边列表实时表现。
+            这比"参数实验台"单独开一个页面省事，也符合你 demo 目录的定位——演示和手册本来就是一页。
+        </div>
+
+    </main>
+</div>
+</body>
+</html>

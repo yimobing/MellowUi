@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,minimum-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+<title>loadMore 滚动加载 · 使用手册</title>
+<meta name="keywords" content="MelUi,loadMore,上拉加载,下拉刷新,触顶加载,滚动加载">
+<meta name="description" content="MelUi loadMore 使用手册：触底追加、触顶前插、下拉刷新，参数、API、演示与常见问题。">
+
+<!--
+  ────────────────────────────────────────────────────────────
+  loadMore 滚动加载 · 使用手册
+  归属：demo/loadMore.html
+  正式组件在 src/components/loadMore/（index.js + index.css）。
+  本页直接引 ../src/components/loadMore/ 下的组件，第六节所有卡片跑的就是这个组件，
+  下拉、加载、状态、位置补偿均由组件实现；页面只负责造数据与渲染条目。
+  ────────────────────────────────────────────────────────────
+-->
+
+<style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+        background: #f5f7fa; color: #303133;
+        font: 14px/1.75 -apple-system, "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+    }
+    a { color: #409eff; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ============ 左侧树 ============ */
+    #side {
+        position: fixed; left: 0; top: 0; bottom: 0; width: 254px;
+        background: #fff; border-right: 1px solid #e4e7ed; overflow-y: auto; z-index: 10;
+    }
+    #side .brand {
+        position: sticky; top: 0; background: #fff; z-index: 2;
+        padding: 16px 14px 12px; border-bottom: 1px solid #ebeef5;
+    }
+    #side .brand h1 { margin: 0; font-size: 15px; letter-spacing: .3px; }
+    #side .brand p { margin: 4px 0 0; font-size: 12px; color: #909399; }
+    .tree { padding: 10px 12px 40px; font-size: 13px; }
+    .tree .node {
+        display: flex; align-items: center; padding: 5px 4px; border-radius: 4px;
+        color: #303133; font-weight: 600;
+    }
+    .tree ul { list-style: none; margin: 2px 0 4px 10px; padding: 0 0 0 9px; border-left: 1px dashed #dcdfe6; }
+    .tree ul li { position: relative; padding: 3px 0; }
+    .tree ul li::before {
+        content: ""; position: absolute; left: -9px; top: 15px; width: 8px; border-top: 1px dashed #dcdfe6;
+    }
+    .tree ul a { display: block; padding: 1px 6px; border-radius: 3px; color: #606266; }
+    .tree ul a:hover { color: #409eff; }
+    .tree .node.is-on { color: #409eff; }
+    .tree ul li.is-on { background: #ecf5ff; border-radius: 3px; }
+    .tree ul li.is-on a { color: #409eff; font-weight: 600; }
+    #fnav a.is-on { color: #409eff; font-weight: 600; background: #ecf5ff; border-radius: 3px; padding-left: 4px; }
+
+    /* ============ 右侧悬浮导航 ============ */
+    #fnav {
+        position: fixed; right: 16px; top: 96px; width: 150px;
+        background: #fff; border: 1px solid #ebeef5; border-radius: 6px;
+        padding: 10px 12px; font-size: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.04);
+    }
+    #fnav b { display: block; font-size: 12px; color: #909399; font-weight: 400; margin-bottom: 6px; }
+    #fnav a { display: block; padding: 2px 0; color: #606266; }
+    #fnav a:hover { color: #409eff; }
+    @media (max-width: 1380px) { #fnav { display: none; } }
+
+    /* ============ 主体 ============ */
+    #main { margin-left: 254px; padding: 26px 34px 96px; }
+    .wrap { max-width: 940px; }
+
+    .hero {
+        background: linear-gradient(135deg, #3a8ee6 0%, #409eff 45%, #66b1ff 100%);
+        color: #fff; border-radius: 10px; padding: 26px 28px; margin-bottom: 22px;
+    }
+    .hero h2 { margin: 0 0 6px; font-size: 24px; font-weight: 600; letter-spacing: .5px; }
+    .hero p { margin: 0; font-size: 13px; opacity: .92; }
+    .hero .chips { margin-top: 12px; }
+    .hero .chip {
+        display: inline-block; margin: 0 8px 6px 0; padding: 2px 10px; font-size: 12px;
+        background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.35); border-radius: 12px;
+    }
+
+    h2.sec-t {
+        margin: 46px 0 14px; padding-left: 12px; font-size: 20px; font-weight: 600;
+        border-left: 4px solid #409eff; line-height: 1.4;
+    }
+    h2.sec-t .no {
+        display: inline-block; margin-right: 10px; color: #409eff; font-size: 13px;
+        font-weight: 600; vertical-align: 1px;
+    }
+    h3.sub-t { margin: 30px 0 10px; font-size: 16px; }
+    h3.sub-t .dot { color: #c0c4cc; margin-right: 6px; }
+    p { margin: 10px 0; }
+    p.lead { color: #606266; margin: 8px 0 14px; }
+    ul, ol { margin: 8px 0 12px 22px; }
+    li { margin: 5px 0; }
+
+    code {
+        font-family: Menlo, Consolas, "Courier New", monospace; font-size: 12.5px;
+        background: #f4f4f5; color: #c7254e; padding: 1px 5px; border-radius: 3px;
+    }
+    .key { color: #f56c6c; font-weight: 600; }
+
+    .tbl { width: 100%; border-collapse: collapse; margin: 10px 0 18px; font-size: 13px; background: #fff; }
+    .tbl th, .tbl td { border: 1px solid #ebeef5; padding: 8px 11px; text-align: left; vertical-align: top; }
+    .tbl th { background: #fafafa; font-weight: 600; color: #606266; font-size: 12.5px; }
+    .tbl tr:hover td { background: #fbfdff; }
+    .tbl .muted { color: #909399; font-size: 12px; }
+
+    .note, .tip, .warn {
+        border-radius: 4px; padding: 11px 14px; margin: 14px 0; font-size: 13px; line-height: 1.8;
+    }
+    .note { background: #f4f8ff; border-left: 3px solid #409eff; color: #40546b; }
+    .tip  { background: #f0f9eb; border-left: 3px solid #67c23a; color: #3f5a33; }
+    .warn { background: #fef0f0; border-left: 3px solid #f56c6c; color: #6b3a3a; }
+    .note b, .tip b, .warn b { color: #303133; }
+
+    .demo {
+        border: 1px solid #e4e7ed; border-radius: 8px; overflow: hidden;
+        margin: 16px 0 26px; background: #fff;
+    }
+    .demo-h {
+        display: flex; align-items: center; gap: 8px;
+        padding: 10px 14px; background: #fafbfc; border-bottom: 1px solid #ebeef5;
+        font-size: 13px; font-weight: 600; color: #303133;
+    }
+    .tag {
+        font-size: 11px; font-weight: 400; color: #409eff;
+        border: 1px solid #b3d8ff; background: #ecf5ff; border-radius: 10px; padding: 0 8px;
+    }
+    .demo-live { padding: 14px; background: #fff; }
+    .demo-code {
+        margin: 0; padding: 14px 16px; background: #282c34; color: #abb2bf;
+        font-family: Menlo, Consolas, "Courier New", monospace; font-size: 12.5px; line-height: 1.7;
+        overflow-x: auto; border-top: 1px solid #ebeef5;
+    }
+    .demo-code code { background: none; color: inherit; padding: 0; }
+
+    /* ============ 演示区（直接跑 src 里的组件） ============ */
+    .ld-box { border: 1px solid #e4e7ed; border-radius: 6px; background: #fff; }
+    .ld-item {
+        padding: 11px 16px; border-bottom: 1px solid #f2f4f7; font-size: 13px; color: #303133;
+        display: flex; justify-content: space-between; gap: 12px;
+    }
+    .ld-item span { color: #909399; font-size: 12px; white-space: nowrap; }
+    .ld-item span:first-child { color: #303133; font-size: 13px; white-space: normal; }
+    .ld-hud {
+        margin-top: 10px; padding: 8px 12px; background: #fafbfc; border: 1px dashed #dcdfe6;
+        border-radius: 4px; color: #606266; font-size: 12px; font-family: Menlo, Consolas, monospace;
+    }
+    .ld-hud em { color: #409eff; font-style: normal; }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+    .tab-btn {
+        padding: 5px 14px; border: 1px solid #dcdfe6; background: #fff; border-radius: 4px;
+        font-size: 13px; color: #606266; cursor: pointer;
+    }
+    .tab-btn.is-on { border-color: #409eff; color: #409eff; background: #ecf5ff; }
+
+    .ctrl { display: flex; flex-wrap: wrap; gap: 18px; margin-bottom: 12px; }
+    .ctrl label { font-size: 12.5px; color: #606266; }
+    .ctrl input[type=range] { width: 130px; vertical-align: middle; }
+    .ctrl b { color: #409eff; font-family: Menlo, Consolas, monospace; }
+</style>
+<link rel="stylesheet" href="../src/components/loadMore/index.css">
+</head>
+<body>
+
+<aside id="side">
+    <div class="brand">
+        <h1>loadMore 滚动加载</h1>
+        <p>MelUi · 使用手册 v1.0</p>
+    </div>
+    <div class="tree">
+        <div class="node">一、概览</div>
+        <ul>
+            <li><a href="#s1-1">1.1 它是什么</a></li>
+            <li><a href="#s1-2">1.2 兼容性</a></li>
+        </ul>
+        <div class="node">二、快速上手</div>
+        <ul>
+            <li><a href="#s2-1">2.1 引入方式</a></li>
+            <li><a href="#s2-2">2.2 最小调用</a></li>
+            <li><a href="#s2-3">2.3 调用写法</a></li>
+            <li><a href="#s2-4">2.4 el 的写法</a></li>
+            <li><a href="#s2-5">2.5 三个回调怎么选</a></li>
+        </ul>
+        <div class="node">三、配置项</div>
+        <ul>
+            <li><a href="#s3-1">3.1 位置与滚动</a></li>
+            <li><a href="#s3-2">3.2 分页</a></li>
+            <li><a href="#s3-3">3.3 触发与节奏</a></li>
+            <li><a href="#s3-4">3.4 下拉刷新</a></li>
+            <li><a href="#s3-5">3.5 文案</a></li>
+            <li><a href="#s3-6">3.6 回调与交代对象</a></li>
+            <li><a href="#s3-7">3.7 高级参数</a></li>
+        </ul>
+        <div class="node">四、API 函数</div>
+        <ul>
+            <li><a href="#s4-1">4.1 先看怎么调</a></li>
+            <li><a href="#s4-2">4.2 实例方法</a></li>
+            <li><a href="#s4-3">4.3 状态与文案对照</a></li>
+            <li><a href="#s4-4">4.4 动手试</a></li>
+        </ul>
+        <div class="node">五、常见问题</div>
+        <ul>
+            <li><a href="#s5-1">5.1 参数类</a></li>
+            <li><a href="#s5-2">5.2 交互类</a></li>
+            <li><a href="#s5-3">5.3 数据类</a></li>
+        </ul>
+        <div class="node">六、演示示例</div>
+        <ul>
+            <li><a href="#demo-1">01 最小可用</a></li>
+            <li><a href="#demo-2">02 局部滚动</a></li>
+            <li><a href="#demo-3">03 多 tab</a></li>
+            <li><a href="#demo-4">04 触顶翻历史</a></li>
+            <li><a href="#demo-5">05 下拉刷新</a></li>
+            <li><a href="#demo-6">06 参数调参台</a></li>
+        </ul>
+    </div>
+</aside>
+
+<div id="fnav">
+    <b>本页导航</b>
+    <a href="#s1">概览</a>
+    <a href="#s2">快速上手</a>
+    <a href="#s3">配置项</a>
+    <a href="#s4">API</a>
+    <a href="#s5">常见问题</a>
+    <a href="#s6">演示示例</a>
+</div>
+
+<div id="main">
+<div class="wrap">
+
+    <div class="hero">
+        <h2>loadMore 滚动加载 · 下拉刷新</h2>
+        <p>触底追加下一批、触顶前插更早一批、顶部下拉重载第一页。一个内核，两个位置。</p>
+        <div class="chips">
+            <span class="chip">IE9+</span>
+            <span class="chip">纯原生 ES5</span>
+            <span class="chip">无第三方依赖</span>
+            <span class="chip">整页 / 局部滚动</span>
+            <span class="chip">双向加载</span>
+        </div>
+    </div>
+
+    <!-- ==================== 一、概览 ==================== -->
+    <h2 class="sec-t" id="s1"><span class="no">一</span>概览</h2>
+
+    <h3 class="sub-t" id="s1-1"><span class="dot">·</span>1.1 它是什么</h3>
+    <p>它只认两个位置：<b>底部</b>和<b>顶部</b>。底部只发生一件事，顶部最多发生两件事，但这两件互斥。</p>
+    <table class="tbl">
+        <tr><th style="width:120px">位置</th><th style="width:200px">触发方式</th><th>回调</th><th>业务要做的</th></tr>
+        <tr><td><b>底部</b></td><td>手指上划，滚到接近底部</td><td><code>onReachBottom</code></td><td>拿上一批最后一条，追加下一批</td></tr>
+        <tr><td><b>顶部</b></td><td>滚到接近顶部</td><td><code>onReachTop</code></td><td>拿当前第一条，前插更早的一批</td></tr>
+        <tr><td><b>顶部</b></td><td>已在顶部，继续下拉并松手</td><td><code>onPullRefresh</code></td><td>清空列表，重载第一页</td></tr>
+    </table>
+    <p>组件<b>只管滚动与状态</b>：什么时候该加载、现在是什么状态、加载条长什么样。发请求、存数据、拼 DOM 都归业务——它不会碰你的数据结构，也不会改你的 DOM 结构。</p>
+    <div class="warn">
+        <b>顶部两件事只能选一件。</b><code>onReachTop</code> 和 <code>onPullRefresh</code> 同时给会直接抛配置错误，不会静默挑一个执行。原因很简单：两个都要在"列表顶部再往下拉"这一个动作上取手势，用户没法用同一根手指表达两种意图。
+    </div>
+
+    <h3 class="sub-t" id="s1-2"><span class="dot">·</span>1.2 兼容性</h3>
+    <p>IE9 / IE10 / IE11 / Edge / Chrome / Firefox / Safari / iOS / 安卓主流浏览器 / 华为浏览器。纯原生 ES5，不用 flex、不用 CSS 变量、不用 classList、不依赖 Promise。</p>
+    <p>IE9 上会降级三处，不影响功能：</p>
+    <ul>
+        <li>没有 CSS 过渡，下拉回弹是"直接变"，不是"滑回去"</li>
+        <li>没有 CSS 动画，转圈是静态图，不会转</li>
+        <li>没有按帧合并，滚动事件用 16ms 定时器节流</li>
+    </ul>
+
+    <!-- ==================== 二、快速上手 ==================== -->
+    <h2 class="sec-t" id="s2"><span class="no">二</span>快速上手</h2>
+
+    <h3 class="sub-t" id="s2-1"><span class="dot">·</span>2.1 引入方式</h3>
+    <p>单个组件引入：</p>
+<pre class="demo-code"><code>&lt;link rel="stylesheet" href="../src/components/loadMore/index.css"&gt;
+&lt;script src="../src/components/loadMore/index.js"&gt;&lt;/script&gt;</code></pre>
+    <p>整包引入（<code>melui.css</code> + <code>melui.js</code> 已经包含，不用再单独引）：</p>
+<pre class="demo-code"><code>&lt;link rel="stylesheet" href="../release/melui.css"&gt;
+&lt;script src="../release/melui.js"&gt;&lt;/script&gt;</code></pre>
+
+    <h3 class="sub-t" id="s2-2"><span class="dot">·</span>2.2 最小调用</h3>
+    <p>页面里放一个列表容器，初始化时告诉它两件事：滚的是谁、滚到底要干什么。</p>
+<pre class="demo-code"><code>&lt;div id="list"&gt;&lt;/div&gt;
+
+&lt;script&gt;
+melui.loadmore({
+    el: '#list',
+    pageSize: 10,
+    onReachBottom: function (ctx) {
+        // 这里发请求；回来之后必须告知结果，否则加载条一直转
+        ajax('/api/list?page=' + ctx.page).then(function (res) {
+            appendToList(res.data);
+            // 把这一批原样传回去就行：条数不够 pageSize，组件自己判定到底
+            ctx.success(res.data);
+        }).catch(function (err) {
+            ctx.fail(err);
+        });
+    }
+});
+&lt;/script&gt;</code></pre>
+    <div class="warn">
+        <b>最常见的错误是忘了调 <code>ctx</code> 的三个出口。</b>组件从发起加载那一刻起就在等你的回话，你不说"成功/失败/结束"，加载条会一直转，锁也不会释放。
+    </div>
+    <div class="note">
+        开了 <code>dedupeKey</code> 就别拿手里的 <code>res.data</code> 直接渲染：<b>用 <code>ctx.success()</code> 的返回值</b>，它已经把重复项剔掉了；没开时返回值就是原数组，可以照常忽略。
+    </div>
+
+    <h3 class="sub-t" id="s2-3"><span class="dot">·</span>2.3 调用写法</h3>
+    <p>有没有 <b>new</b>、写不写 <b>new</b> 都一样，大小写全都放开——命名空间 <code>MelUi</code> / <code>melui</code> 都行，构造器 <code>LoadMore</code> / <code>loadMore</code> / <code>loadmore</code> 都行。下面这些都是等价的，返回的也都是同一个实例：</p>
+<pre class="demo-code"><code>new MelUi.LoadMore(el, opts)
+MelUi.loadMore(el, opts)
+MelUi.loadmore(el, opts)
+melui.loadMore(el, opts)
+melui.loadmore(el, opts)
+melLoadMore(el, opts)
+melloadmore(el, opts)</code></pre>
+    <p>也可以把 <code>el</code> 合并进 <code>opts</code>，只传一个对象。上面每一种写法都支持：</p>
+<pre class="demo-code"><code>new MelUi.LoadMore({ el: '#list', pageSize: 10 })
+melui.loadmore({ el: '#list', pageSize: 10 })</code></pre>
+    <div class="note">
+        <b>推荐只用一种写法。</b>本文档所有示例统一写成 <code>melui.loadmore(...)</code>——没有 new，全小写，不用在大小写之间来回切。
+    </div>
+
+    <h3 class="sub-t" id="s2-4"><span class="dot">·</span>2.4 el 的写法</h3>
+    <p><code>el</code> 是唯一必填项，接受两种：CSS 选择器字符串，或 DOM 元素。找不到会抛 <code>[MelUi.LoadMore] 未找到容器</code>，不会静默什么都不做。</p>
+    <div class="note">
+        <b>一个容器一个实例。</b>传进来多个元素（比如 <code>querySelectorAll</code> 的结果）只取第一个，并在控制台警告。多 tab 不是一个实例管多个面板，而是<b>每个面板一个实例</b>——各自有自己的游标、状态和滚动位置，互不干扰。
+    </div>
+
+    <h3 class="sub-t" id="s2-5"><span class="dot">·</span>2.5 三个回调怎么选</h3>
+    <p>接入时不用背参数组合，看场景开哪几个回调就行：</p>
+    <table class="tbl">
+        <tr><th>场景</th><th>scrollTarget</th><th>开的回调</th><th>pagination</th></tr>
+        <tr><td>新闻 / 商品列表（整页）</td><td><code>'window'</code></td><td>onReachBottom + onPullRefresh</td><td>page 或 cursor</td></tr>
+        <tr><td>多 tab 列表</td><td><code>'self'</code></td><td>onReachBottom</td><td>page</td></tr>
+        <tr><td>聊天记录 / 评论翻旧</td><td><code>'self'</code></td><td>onReachTop</td><td>cursor</td></tr>
+        <tr><td>双向消息流</td><td><code>'self'</code></td><td>onReachTop + onReachBottom</td><td>cursor</td></tr>
+        <tr><td>后台长表格</td><td><code>'self'</code></td><td>onReachBottom</td><td>page（要能跳页）</td></tr>
+    </table>
+
+    <!-- ==================== 三、配置项 ==================== -->
+    <h2 class="sec-t" id="s3"><span class="no">三</span>配置项 options（参数详解）</h2>
+    <p class="lead">参数按"它管哪摊事"分七组：滚的是谁、怎么翻页、什么时候触发、下拉怎么拉、文字怎么写、回调怎么接、剩下不常用的。</p>
+
+    <h3 class="sub-t" id="s3-1"><span class="dot">·</span>3.1 位置与滚动</h3>
+    <p class="lead">这组回答三个问题：页面上谁在滚、框多高、在哪几个位置加载。</p>
+    <table class="tbl">
+        <tr><th style="width:150px">参数</th><th style="width:120px">类型</th><th style="width:100px">默认</th><th>说明</th></tr>
+        <tr>
+            <td><code>scrollTarget</code></td><td>String / Element</td><td><code>'window'</code></td>
+            <td>滚动载体。<code>'window'</code> = 整个页面跟着滚，手机顶部地址栏会自动收起；<code>'self'</code> = 内容在组件自己的框里滚，页面本身不动；也可以直接传一个元素或选择器，指定别的滚动容器。</td>
+        </tr>
+        <tr>
+            <td><code>height</code></td><td>Number / String</td><td><code>0</code></td>
+            <td>局部滚动时框的高度。数字按像素算，字符串按 CSS 值算（如 <code>'60vh'</code>）。填 400 就是 400 像素高的框，超出部分在框里滚。<b>0 表示交给 <code>autoHeight</code> 算</b>。</td>
+        </tr>
+        <tr>
+            <td><code>autoHeight</code></td><td>Boolean</td><td><code>true</code></td>
+            <td>局部滚动时按可视区自动算高度，减掉页面上已有的头部和底部。开着就不用自己算 <code>calc(100vh - 88px)</code> 这种式子。</td>
+        </tr>
+        <tr>
+            <td><code>mode</code></td><td>String</td><td><code>'bottom'</code></td>
+            <td>在哪个位置加载：<code>'bottom'</code> 只管底部 / <code>'top'</code> 只管顶部 / <code>'both'</code> 两头都管。<b style="color:#f56c6c">改了要重建实例，运行中不切模式。</b></td>
+        </tr>
+    </table>
+    <div class="tip">
+        <b>整页滚动和局部滚动只差一个值。</b>把 <code>scrollTarget</code> 从 <code>'window'</code> 改成 <code>'self'</code>，再给个 <code>height</code>，剩下所有参数都不用动——但体验会变：局部滚动不会收起手机地址栏，也不会触发页面的下拉刷新。
+    </div>
+
+    <h3 class="sub-t" id="s3-2"><span class="dot">·</span>3.2 分页</h3>
+    <p class="lead">这组决定你跟后端"要数据"的说法：要第几页，还是要"比这条更早的几条"。</p>
+    <table class="tbl">
+        <tr><th style="width:150px">参数</th><th style="width:120px">类型</th><th style="width:100px">默认</th><th>说明</th></tr>
+        <tr>
+            <td><code>pagination</code></td><td>String</td><td><code>'page'</code></td>
+            <td><code>'page'</code> = 页码型，传第几页给后端；<code>'cursor'</code> = 游标型，传上一批最后一条的身份。<b style="color:#f56c6c">数据会边刷边变的列表（信息流、消息）用 cursor</b>，否则翻页途中有人插入，就会出现重复或漏条。</td>
+        </tr>
+        <tr>
+            <td><code>pageSize</code></td><td>Number</td><td><code>20</code></td>
+            <td>一次要多少条。它同时是"返回不足一批就算到底"的依据：填 10，后端只回 6 条时组件会认为没更多了，不再自动加载。</td>
+        </tr>
+        <tr>
+            <td><code>startPage</code></td><td>Number</td><td><code>1</code></td>
+            <td>页码型从第几页开始。后端习惯从 0 开始就填 <code>0</code>。回调里拿到的 <code>ctx.page</code> 已经是第一页的号，不用自己加一。</td>
+        </tr>
+        <tr>
+            <td><code>initialCursor</code></td><td>任意</td><td><code>null</code></td>
+            <td>游标型第一次加载用的书签。一般留空；要从"某个时间点之后"开始，就把那个时间戳填这儿。组件不解析它的内容，只往下传。</td>
+        </tr>
+        <tr>
+            <td><code>dedupeKey</code></td><td>String</td><td><code>null</code></td>
+            <td>按哪个字段判断重复。填 <code>'id'</code> 之后，同一个 id 第二次出现会被剔掉。<b>要拿 <code>ctx.success()</code> 的返回值去渲染</b>——它返回的就是过滤后的数组；判断"还有没有"仍按原始条数算，不会因为剔重被误判成到底。组件只记 key，不存你的数据。</td>
+        </tr>
+    </table>
+    <div class="note">
+        <b>页码型的错位是结构性问题，不是 bug。</b>你在翻第 2 页时，后台新插入一条，原来的第 21 条就变成了第 22 条，你翻第 2 页会再看到它一遍。<b>游标型</b>把书签从"第几页"换成"上一批最后一条是谁"，插入就不影响了。后端一时改不了，可以让首页返回一个"快照时间"，后续每页都带上，也能挡住插入。
+    </div>
+
+    <h3 class="sub-t" id="s3-3"><span class="dot">·</span>3.3 触发与节奏</h3>
+    <p class="lead">这组管"离边界还有多远就开始加载"，以及调试时怎么把转圈看清楚。</p>
+    <table class="tbl">
+        <tr><th style="width:150px">参数</th><th style="width:120px">类型</th><th style="width:100px">默认</th><th>说明</th></tr>
+        <tr>
+            <td><code>thresholdBottom</code></td><td>Number</td><td><code>300</code></td>
+            <td>离底部还有多少像素就开始加载。填 1000 是"还有一屏就开始转圈"；填 0 是非要滚到最后一像素才加载，用户会先看到一段空白。<b>也不是越大越好</b>：太大时首屏不满就立刻连续触发。</td>
+        </tr>
+        <tr>
+            <td><code>thresholdTop</code></td><td>Number</td><td><code>100</code></td>
+            <td>离顶部还有多少像素就开始加载更早的记录。聊天里一般 200～300，翻上去还没到顶就开始补，看不到断档。</td>
+        </tr>
+        <tr>
+            <td><code>autoFill</code></td><td>Boolean</td><td><code>true</code></td>
+            <td>首屏不满一屏时，自动再要一批把屏幕填满。<b style="color:#f56c6c">关掉要小心</b>：内容不满屏就滚不动，滚不动就永远触发不了，列表会卡在 3 条。</td>
+        </tr>
+        <tr>
+            <td><code>maxAutoFill</code></td><td>Number</td><td><code>3</code></td>
+            <td>连续自动补页的次数上限。防止后端每次都只回 1 条，组件一直自动补，变成死循环。</td>
+        </tr>
+        <tr>
+            <td><code>checkOnShow</code></td><td>Boolean</td><td><code>true</code></td>
+            <td>容器从隐藏变可见时补判一次位置。多 tab 必需：用户切走时停在底部，切回来若不补判，就再也不会加载了。</td>
+        </tr>
+        <tr>
+            <td><code>delay</code></td><td>Number</td><td><code>0</code></td>
+            <td>调业务回调之前，先让加载动画显示多少毫秒。<b style="color:#f56c6c">只用于调试</b>：本地假数据秒回，设 800 就能看清转圈怎么出现、怎么收；设为 0 时动画时长完全由业务耗时决定——业务读 5 秒就转 5 秒。<b>上线必须置 0</b>，非 0 时控制台会打醒目警告。</td>
+        </tr>
+    </table>
+    <div class="warn">
+        <b><code>delay</code> 不是"最短加载时长"，也不是"图片懒加载"。</b>它的作用点是"加载动画之后、真正取数之前"，会让每次加载都白白多等这几百毫秒。它和 mescroll 的 <code>lazyLoad</code> 完全是两件事：后者是"图片进可视区才赋真实地址"，它的 <code>delay</code> 是检查间隔。
+    </div>
+
+    <h3 class="sub-t" id="s3-4"><span class="dot">·</span>3.4 下拉刷新</h3>
+    <p class="lead">这组只管"顶部再往下拉、松手"这一下。和 <code>onReachTop</code> 互斥。</p>
+    <table class="tbl">
+        <tr><th style="width:180px">参数</th><th style="width:120px">类型</th><th style="width:100px">默认</th><th>说明</th></tr>
+        <tr>
+            <td><code>pullRefresh.enabled</code></td><td>Boolean</td><td><code>false</code></td>
+            <td>开不开手势下拉刷新。开了之后，顶部才会出现"下拉刷新 / 松开刷新"这一条；同时 <code>onReachTop</code> 必须不传，否则构造时报错。</td>
+        </tr>
+        <tr>
+            <td><code>pullRefresh.offset</code></td><td>Number</td><td><code>60</code></td>
+            <td>拉过多少像素，松手才触发刷新。填 120 要拉很长一截；拉不到就松手，它会自己缩回去，什么也不做。</td>
+        </tr>
+    </table>
+    <div class="tip">
+        <b>刷新是靠"撑高"实现的。</b>在顶部撑开一块高度，把内容整体挤下去，两种载体都用这一套——整页滚动没法位移，位移那套就统一不做了。IE9 没有过渡，松手是直接收回，不是滑回去。
+    </div>
+
+    <h3 class="sub-t" id="s3-5"><span class="dot">·</span>3.5 文案</h3>
+    <p>全部放 <code>text</code> 一个对象里，<b>只写你想改的那几项</b>，没写的走默认。每项都允许字符串，也允许函数（函数能拿到当前状态，做"已加载 20 条"这类动态文案）。</p>
+    <table class="tbl">
+        <tr><th style="width:140px">字段</th><th style="width:150px">默认</th><th>什么时候出现</th></tr>
+        <tr><td><code>idle</code></td><td>上拉加载更多</td><td>底部待触发状态</td></tr>
+        <tr><td><code>loading</code></td><td>加载中</td><td>请求在路上</td></tr>
+        <tr><td><code>end</code></td><td>没有更多了</td><td>翻到底了（第 2 页之后没数据）</td></tr>
+        <tr><td><code>empty</code></td><td>暂无数据</td><td>第一条就 0 条（该配插画，不是一行小字）</td></tr>
+        <tr><td><code>error</code></td><td>加载失败，点击重试</td><td>业务调了 <code>ctx.fail</code></td></tr>
+        <tr><td><code>pull</code></td><td>下拉刷新</td><td>手指在顶部往下拉，还没拉够</td></tr>
+        <tr><td><code>release</code></td><td>松开刷新</td><td>拉过阈值了，松手就刷</td></tr>
+        <tr><td><code>refreshing</code></td><td>刷新中</td><td>刷新请求在路上</td></tr>
+        <tr><td><code>refreshDone</code></td><td>刷新成功</td><td>刷新完成的一瞬间，随后收起</td></tr>
+    </table>
+
+    <h3 class="sub-t" id="s3-6"><span class="dot">·</span>3.6 回调与交代对象</h3>
+    <p>三个回调，各管一个动作：</p>
+    <table class="tbl">
+        <tr><th style="width:190px">回调</th><th>什么时候调</th><th>业务在里面做什么</th></tr>
+        <tr><td><code>onReachBottom</code></td><td>滚到接近底部</td><td>拿上一批最后一条去要下一批，渲染到列表尾部</td></tr>
+        <tr><td><code>onReachTop</code></td><td>滚到接近顶部</td><td>拿当前第一条去要更早的一批，插到列表头部</td></tr>
+        <tr><td><code>onPullRefresh</code></td><td>在顶部拉过阈值并松手</td><td>清空列表，重新要第一页</td></tr>
+    </table>
+    <p>三个回调收到的都是同一个"交代对象"，里面有这次加载的信息：</p>
+    <table class="tbl">
+        <tr><th style="width:150px">字段</th><th>含义</th></tr>
+        <tr><td><code>position</code></td><td><code>'bottom'</code> 或 <code>'top'</code>，这次是哪个位置</td></tr>
+        <tr><td><code>page</code></td><td>页码型时是第几页，从 <code>startPage</code> 开始</td></tr>
+        <tr><td><code>cursor</code></td><td>游标型时要带上的书签，首次是 <code>initialCursor</code></td></tr>
+        <tr><td><code>attempt</code></td><td>第几次尝试，从 1 开始。重试会 +1，用来识别过期响应</td></tr>
+        <tr><td><code>success(list, extra)</code></td><td>成功。第一参就是这一批数据（数组），<b>组件数条数：不足 <code>pageSize</code> 条就当到底</b>，不用后端给 <code>hasMore</code>。返回值是过滤后的数组（开了 <code>dedupeKey</code> 才有差别），拿它去渲染。游标型把下一批书签放第二参：<code>success(list, { cursor: next })</code></td></tr>
+        <tr><td><code>fail(err)</code></td><td>失败。组件进错误态，<b>不推进游标</b>，重试从原位置继续</td></tr>
+        <tr><td><code>end()</code></td><td>明确到底了。后端能用 total 精确判断时用它，比数条数更早停</td></tr>
+    </table>
+    <div class="note">
+        <b>判断"还有没有"看条数，不看标记位。</b>后端返回 0 条或不足 <code>pageSize</code> 条，组件就认为到底了——绝大多数接口本来就不返回 <code>hasMore</code>。真要提前说"没了"，调 <code>ctx.end()</code>；要强行说"还有"，用 <code>success(list, { hasMore: true })</code> 覆盖。
+    </div>
+    <div class="note">
+        <b>不返回 Promise，也不看回调的返回值。</b>IE9 没有 Promise，旧插件那种"返回 undefined 就弹窗"的做法也一并去掉。你在异步请求的回调里调 <code>ctx.success</code> 就行，晚几秒回来也没关系——组件按 <code>attempt</code> 丢弃过期响应。忘记调任何一个出口，加载条会一直转。
+    </div>
+
+    <h3 class="sub-t" id="s3-7"><span class="dot">·</span>3.7 高级参数</h3>
+    <p>默认值已经够用，第一版先别碰，写在手册里备查：</p>
+    <table class="tbl">
+        <tr><th style="width:200px">参数</th><th style="width:100px">默认</th><th>说明</th></tr>
+        <tr><td><code>finishWhenShortPage</code></td><td><code>true</code></td><td>返回不足 <code>pageSize</code> 条时是否视为结束。关掉它，就只在返回 0 条时才停。</td></tr>
+        <tr><td><code>refreshStrategy</code></td><td><code>'auto'</code></td><td>下拉刷新的实现方式。当前统一是撑高，<code>'auto'</code> 与 <code>'expand'</code> 等价；<code>'translate'</code> 未实现，传了会退回撑高。</td></tr>
+        <tr><td><code>damping</code></td><td><code>[1,.5,.2]</code></td><td>三段阻尼比例，拉得越远越沉。</td></tr>
+        <tr><td><code>allowTopAndRefresh</code></td><td><code>false</code></td><td>触顶加载与下拉刷新的共存开关。默认关；开了要自己接受两者抢手势的后果。</td></tr>
+        <tr><td><code>lock</code></td><td><code>null</code></td><td>初始锁住某个位置，配合 <code>lock()</code> / <code>unlock()</code> 用。</td></tr>
+        <tr><td><code>onStateChange</code></td><td><code>null</code></td><td>状态变化通知，做外部联动（按钮置灰之类）。</td></tr>
+        <tr><td><code>onError</code></td><td><code>null</code></td><td>错误通知，做统一提示。</td></tr>
+    </table>
+
+    <!-- ==================== 四、API ==================== -->
+    <h2 class="sec-t" id="s4"><span class="no">四</span>API 函数</h2>
+
+    <h3 class="sub-t" id="s4-1"><span class="dot">·</span>4.1 先看怎么调</h3>
+<pre class="demo-code"><code>// 拿到实例，后面所有方法都挂在它身上
+var ld = melui.loadmore('#list', {
+    mode: 'bottom',
+    pageSize: 10,
+    onReachBottom: fn
+});
+
+// 也可以只传一个对象，容器写在 el 里
+var ld2 = melui.loadmore({ el: '#list2', pageSize: 10 });
+
+// 换配置重来：先销毁，再重建
+ld.destroy();
+ld = melui.loadmore({ el: '#list', pageSize: 20 });</code></pre>
+
+    <h3 class="sub-t" id="s4-2"><span class="dot">·</span>4.2 实例方法</h3>
+    <table class="tbl">
+        <tr><th style="width:200px">方法</th><th>作用</th><th>注意</th></tr>
+        <tr><td><code>load('bottom')</code><br><code>load('top')</code></td><td>手动加载一次</td><td>受锁和"到底"标记约束，不绕过状态机</td></tr>
+        <tr><td><code>refresh()</code></td><td>重载第一页</td><td>和手势无关，切 tab、点按钮、定时都能调</td></tr>
+        <tr><td><code>reset(opts)</code></td><td>换配置重来</td><td>默认清空容器、复位游标；传 <code>{keepScroll:true}</code> 可保留滚动位置</td></tr>
+        <tr><td><code>setOptions(opts)</code></td><td>运行时改参数</td><td>只接受标了"运行时"的参数，其余返回警告</td></tr>
+        <tr><td><code>finish('bottom')</code></td><td>宣告这个位置没有更多</td><td>按位置独立，管底部不影响顶部</td></tr>
+        <tr><td><code>fail('bottom', err)</code></td><td>宣告这个位置失败</td><td><b style="color:#f56c6c">不推进游标</b>，重试从原位置继续</td></tr>
+        <tr><td><code>lock('bottom')</code><br><code>unlock('bottom')</code></td><td>禁用 / 恢复某个位置</td><td>按位置独立</td></tr>
+        <tr><td><code>scrollTo(y, animate)</code></td><td>滚到指定位置</td><td>聊天"回到最新"靠它</td></tr>
+        <tr><td><code>getState()</code></td><td>取当前状态快照</td><td>调试与外部联动</td></tr>
+        <tr><td><code>destroy()</code></td><td>解绑所有监听、移除加载条</td><td>多实例必须能干净销毁，否则内存泄漏</td></tr>
+    </table>
+
+    <h3 class="sub-t" id="s4-3"><span class="dot">·</span>4.3 状态与文案对照</h3>
+    <p>六种状态，按位置各存一份。<code>idle</code> 之外的五种，每一步都能在界面上看出来：</p>
+    <table class="tbl">
+        <tr><th style="width:130px">状态</th><th style="width:130px">界面上看到</th><th>什么时候进入 / 怎么出来</th></tr>
+        <tr><td><code>idle</code></td><td>上拉加载更多</td><td>初始、加载成功、点重试。触底或触顶后进入 loading</td></tr>
+        <tr><td><code>loading</code></td><td>转圈 + 加载中</td><td>只能从 idle 进。业务调 success 或 fail 后退出</td></tr>
+        <tr><td><code>finished</code></td><td>没有更多了</td><td>成功但这一批不足 <code>pageSize</code> 条。只有 refresh / reset 能复位</td></tr>
+        <tr><td><code>empty</code></td><td>空态插画</td><td>首屏成功但 0 条。和 finished 分开，别混用一句文案</td></tr>
+        <tr><td><code>error</code></td><td>加载失败，点击重试</td><td>调了 fail。点重试回到 idle，游标不动</td></tr>
+        <tr><td><code>pulling</code></td><td>下拉刷新 / 松开刷新</td><td>只有开了刷新才有。松手或回弹后退出</td></tr>
+    </table>
+
+    <h3 class="sub-t" id="s4-4"><span class="dot">·</span>4.4 动手试</h3>
+    <p>所有参数都能在<a href="#demo-6">第六节 06 参数调参台</a>里拖动验证：左边改阈值、延迟、每页条数，右边列表立刻按新参数跑。手册里写的"改了会看到什么"，在那里能亲手确认。</p>
+
+    <!-- ==================== 五、常见问题 ==================== -->
+    <h2 class="sec-t" id="s5"><span class="no">五</span>常见问题</h2>
+
+    <h3 class="sub-t" id="s5-1"><span class="dot">·</span>5.1 参数类</h3>
+    <p><b>改了参数没反应？</b>先看它是不是"需重建"的。<code>scrollTarget</code>、<code>mode</code>、<code>pagination</code>、<code>pageSize</code> 只在初始化时读一次，运行中改无效——要么 <code>reset()</code>，要么 <code>destroy()</code> 后重建。<code>thresholdBottom</code>、<code>delay</code>、<code>text</code> 这些可以 <code>setOptions()</code> 随时改。</p>
+    <p><b><code>delay</code> 设了还是秒出？</b>检查三处：值是不是真的 > 0；业务回调是不是在 <code>delay</code> 之前就把数据渲染了；是不是改在了另一个实例上（多 tab 时最常见）。</p>
+    <p><b><code>text</code> 改了不显示？</b>只覆盖你给的那几项，没给的仍是默认。另外 <code>finished</code> 和 <code>empty</code> 是两句不同的话，别只改一个就以为都变了。</p>
+    <p><b>阈值调大了反而一直转？</b>内容本身不满一屏，<code>autoFill</code> 在连续补页。看 <code>maxAutoFill</code> 是不是被调大了，或者后端每次只回一两条。</p>
+
+    <h3 class="sub-t" id="s5-2"><span class="dot">·</span>5.2 交互类</h3>
+    <p><b>下拉刷新完全没反应？</b>九成是同时传了 <code>onReachTop</code>。<code>pullRefresh.enabled</code> 和触顶加载互斥，构造时会抛错；如果你把错误吞掉了，表现就是"下拉没反应"。</p>
+    <p><b>切回 tab 停在底部却不再加载？</b><code>checkOnShow</code> 被关了，或者容器是用 <code>visibility</code> 隐藏的（组件认的是 <code>display:none</code> 和高度为 0）。</p>
+    <p><b>iOS 拉到顶还能继续拽？</b>这是系统的橡皮筋，正常。判定时滚动位置会被归零，不会因此误触发。</p>
+    <p><b>底部一直转圈不停？</b>业务没有调 <code>ctx</code> 的三个出口之一。请求失败了也要调 <code>fail</code>，不能只在 <code>catch</code> 里打日志。</p>
+
+    <h3 class="sub-t" id="s5-3"><span class="dot">·</span>5.3 数据类</h3>
+    <p><b>翻页出现两条一样的？</b>先分清是哪一类：日志里同一个游标请求了两次，是并发锁没起作用；切 tab 后出现的是串台；只在别人同时操作时出现，才是页码型的偏移问题。前两类组件已经挡住，第三类换游标或加快照参数。</p>
+    <p><b>漏掉一条？</b>删除导致偏移，页码型特有。<code>dedupeKey</code> 只能防重复，防不了漏。</p>
+    <p><b>越翻越乱？</b>检查是不是两个入口在驱动同一个列表（分页器和滚动加载同时开），或者同一份数据被两个实例各加载了一遍。</p>
+
+    <!-- ==================== 六、演示 ==================== -->
+    <h2 class="sec-t" id="s6"><span class="no">六</span>演示示例</h2>
+    <p class="lead">下面每张卡片都能直接操作，跑的就是 <code>src/components/loadMore</code> 里的组件本身：下拉、加载、状态、位置补偿都由组件完成，页面只在回调里造数据、渲染条目。<b>组件有问题，这里就会露出来。</b></p>
+
+    <h3 class="sub-t" id="demo-1"><span class="dot">·</span>01 最小可用（触底追加）</h3>
+    <div class="demo">
+        <div class="demo-h">滚到底，自动追加下一批<span class="tag">真组件</span></div>
+        <div class="demo-live">
+            <div id="d1" class="ld-box"></div>
+            <div class="ld-hud" id="h1"></div>
+        </div>
+<pre class="demo-code"><code>melui.loadmore({
+    el: '#list',
+    scrollTarget: 'self',
+    height: 300,
+    pageSize: 10,
+    thresholdBottom: 300,
+    onReachBottom: function (ctx) {
+        fetchPage(ctx.page).then(function (res) {
+            append(res.list);
+            ctx.success(res.list);   // 不足 10 条即到底，不用后端给标记
+        });
+    }
+});</code></pre>
+    </div>
+
+    <h3 class="sub-t" id="demo-2"><span class="dot">·</span>02 局部滚动（固定高度的框）</h3>
+    <p><b>和 01 的差别只有一个值</b>：<code>scrollTarget</code> 填 <code>'self'</code>，再给个 <code>height</code>。页面本身不动，只有框在滚，手机地址栏不会收起。</p>
+    <div class="demo">
+        <div class="demo-h">框高 220px，离底部 120px 就开始加载<span class="tag">真组件</span></div>
+        <div class="demo-live">
+            <div id="d2" class="ld-box"></div>
+            <div class="ld-hud" id="h2"></div>
+        </div>
+<pre class="demo-code"><code>melui.loadmore({
+    el: '#box',
+    scrollTarget: 'self',
+    height: 220,            // 框多高；不写就按屏幕剩余高度自动算
+    autoHeight: false,      // 明确用 height，就别让它自己算
+    thresholdBottom: 120,   // 离底部 120px 就开始加载
+    pageSize: 8,
+    onReachBottom: fn
+});</code></pre>
+    </div>
+
+    <h3 class="sub-t" id="demo-3"><span class="dot">·</span>03 多 tab（每个面板一个实例）</h3>
+    <p>不是一个实例管两个面板，而是<b>两个实例各管一个</b>。各自有自己的游标和滚动位置，切回来时补判一次，不会因为"上次停到底部"而卡住。</p>
+    <div class="demo">
+        <div class="demo-h">两个 tab，各滚各的，互不影响<span class="tag">真组件</span></div>
+        <div class="demo-live">
+            <div class="tabs">
+                <button class="tab-btn is-on" data-tab="a">待处理</button>
+                <button class="tab-btn" data-tab="b">已处理</button>
+            </div>
+            <div id="d3a" class="ld-box"></div>
+            <div id="d3b" class="ld-box" style="display:none"></div>
+            <div class="ld-hud" id="h3"></div>
+        </div>
+<pre class="demo-code"><code>// 两个面板，两个实例，各存各的页码
+var ldA = melui.loadmore({ el: '#paneA', scrollTarget: 'self', height: 260, onReachBottom: fnA });
+var ldB = melui.loadmore({ el: '#paneB', scrollTarget: 'self', height: 260, onReachBottom: fnB });
+
+// 切 tab：只切显示，不重建实例
+tabA.onclick = function () { paneA.style.display = ''; paneB.style.display = 'none'; };
+tabB.onclick = function () { paneB.style.display = ''; paneA.style.display = 'none'; };</code></pre>
+    </div>
+    <div class="note">切回来那次补判是组件做的（<code>checkOnShow</code> 默认开）。没有它，用户切走时停在底部，切回来就再也不会加载——看起来像卡死。</div>
+
+    <h3 class="sub-t" id="demo-4"><span class="dot">·</span>04 触顶翻历史（聊天）</h3>
+    <p>往顶部插数据会让内容变高，你正在看的内容被顶下去。组件会同步把滚动位置往下挪同样的高度，让你看不出跳动——<b>盯着下面那块滚动条拖一拖就能感觉到</b>。</p>
+    <div class="demo">
+        <div class="demo-h">滚到接近顶部，往上补更早的记录<span class="tag">真组件</span></div>
+        <div class="demo-live">
+            <div id="d4" class="ld-box"></div>
+            <div class="ld-hud" id="h4"></div>
+        </div>
+<pre class="demo-code"><code>melui.loadmore({
+    el: '#chat',
+    scrollTarget: 'self',
+    height: 360,
+    mode: 'top',              // 只管顶部；也可以 both
+    pagination: 'cursor',     // 聊天必须游标，页码会错位
+    thresholdTop: 120,
+    onReachTop: function (ctx) {
+        fetchHistory(ctx.cursor).then(function (res) {
+            prepend(res.list);              // 插到列表头部
+            ctx.success(res.list, { cursor: res.nextCursor });
+        });
+    }
+});</code></pre>
+    </div>
+
+    <h3 class="sub-t" id="demo-5"><span class="dot">·</span>05 下拉刷新</h3>
+    <p>已经在顶部了，继续往下拉、松手。拉不到阈值会自己缩回去，什么也不做。<b>注意：这个卡片不能和 04 同时开在一个容器上。</b></p>
+    <div class="demo">
+        <div class="demo-h">在顶部往下拽，松手刷新（鼠标也能拖）<span class="tag">真组件</span></div>
+        <div class="demo-live">
+            <div id="d5" class="ld-box"></div>
+            <div class="ld-hud" id="h5"></div>
+        </div>
+<pre class="demo-code"><code>melui.loadmore({
+    el: '#feed',
+    scrollTarget: 'self',
+    height: 320,
+    pullRefresh: { enabled: true, offset: 60 },
+    onPullRefresh: function (ctx) {
+        fetchFirstPage().then(function (res) {
+            clearList();
+            append(res.list);
+            ctx.success(res.list);   // 刷新成功会回到「第 1 页」
+        });
+    }
+});</code></pre>
+    </div>
+
+    <h3 class="sub-t" id="demo-6"><span class="dot">·</span>06 参数调参台</h3>
+    <p>拖动左边滑块，右边列表立刻按新参数跑。<b>这一步就是手册里所有"改了会看到什么"的验证入口。</b></p>
+    <div class="demo">
+        <div class="demo-h">阈值 / 延迟 / 每页条数，实时生效<span class="tag">真组件</span></div>
+        <div class="demo-live">
+            <div class="ctrl">
+                <label>离底多少触发 <b id="v-th">300</b>px<br><input type="range" id="r-th" min="0" max="800" step="20" value="300"></label>
+                <label>调试延迟 <b id="v-dl">0</b>ms<br><input type="range" id="r-dl" min="0" max="1500" step="100" value="0"></label>
+                <label>每页条数 <b id="v-ps">8</b>条<br><input type="range" id="r-ps" min="2" max="20" step="1" value="8"></label>
+            </div>
+            <div id="d6" class="ld-box"></div>
+            <div class="ld-hud" id="h6"></div>
+        </div>
+<pre class="demo-code"><code>// 调参台改的就是这三个参数，这四个（含 pageSize）需要重建实例
+var ld = melui.loadmore('#list', {
+    thresholdBottom: 300,   // 离底部多远开始加载
+    delay: 0,               // 调试用：先转圈多久再取数，上线必须 0
+    pageSize: 8             // 一次几条
+});
+
+// 换参数：先销毁，再重建
+ld.destroy();
+ld = melui.loadmore('#list', { thresholdBottom: 80, delay: 1200, pageSize: 4 });</code></pre>
+    </div>
+    <div class="warn">
+        <b><code>delay</code> 拖到 1200，组件会先转圈 1.2 秒，之后才调业务回调；回调里再模拟 300ms 的"请求耗时"。</b>设 0 时，转圈时长就等于业务耗时。
+    </div>
+
+    <p style="margin-top:36px;color:#909399;font-size:12px;">MelUi · loadMore 使用手册 · 第六节直接运行 src/components/loadMore 的组件，非另写的模拟内核。</p>
+
+</div>
+</div>
+
+<script src="../src/components/loadMore/index.js"></script>
+<script>
+/* =========================================================================
+   第六节直接跑 src/components/loadMore 里的真组件：
+   下拉、加载、状态、位置补偿全由组件实现，这里只负责「造数据 + 渲染条目」。
+   ========================================================================= */
+(function (w, d) {
+    'use strict';
+
+    function $(s) { return d.querySelector(s); }
+    function pad(n) { return n < 10 ? '0' + n : '' + n; }
+    function timeText(offsetMin) {
+        var t = new Date((new Date()).getTime() - offsetMin * 60000);
+        return pad(t.getHours()) + ':' + pad(t.getMinutes()) + ':' + pad(t.getSeconds());
+    }
+
+    /* 一页演示数据：数组给组件判条数，html 给页面渲染 */
+    function pageData(from, count, label) {
+        var list = [], html = '', i, n;
+        for (i = 0; i < count; i++) {
+            n = from + i;
+            list.push({ id: n, name: label + ' ' + n });
+            html += '<div class="ld-item"><span>' + label + ' 第 ' + n + ' 条 · 演示数据，用来把列表撑高</span>' +
+                    '<span>' + timeText(n * 3) + '</span></div>';
+        }
+        return { list: list, html: html };
+    }
+
+    function clearItems(box) {
+        var els = box.querySelectorAll('.ld-item'), i;
+        for (i = els.length - 1; i >= 0; i--) { els[i].parentNode.removeChild(els[i]); }
+    }
+
+    var d1, d2, d3a, d3b, d4, d5, d6;
+    var box1 = $('#d1'), box2 = $('#d2'), box3a = $('#d3a'), box3b = $('#d3b'),
+        box4 = $('#d4'), box5 = $('#d5'), box6 = $('#d6');
+
+    /* ---------- 01 触底追加：一共 6 页，第 7 次返回空数组 ---------- */
+    d1 = melui.loadmore('#d1', {
+        scrollTarget: 'self', height: 300, pageSize: 10, thresholdBottom: 300,
+        onReachBottom: function (ctx) {
+            setTimeout(function () {
+                if (ctx.page > 6) { ctx.success([]); return; }
+                var p = pageData((ctx.page - 1) * 10 + 1, 10, '记录');
+                box1.insertAdjacentHTML('beforeend', p.html);
+                ctx.success(p.list);
+            }, 300);
+        }
+    });
+
+    /* ---------- 02 局部滚动：框更矮，阈值更小 ---------- */
+    d2 = melui.loadmore('#d2', {
+        scrollTarget: 'self', height: 220, autoHeight: false,
+        pageSize: 8, thresholdBottom: 120,
+        onReachBottom: function (ctx) {
+            setTimeout(function () {
+                if (ctx.page > 5) { ctx.success([]); return; }
+                var p = pageData((ctx.page - 1) * 8 + 1, 8, '工单');
+                box2.insertAdjacentHTML('beforeend', p.html);
+                ctx.success(p.list);
+            }, 300);
+        }
+    });
+
+    /* ---------- 03 多 tab：两个实例各管一个面板 ---------- */
+    d3a = melui.loadmore('#d3a', {
+        scrollTarget: 'self', height: 260, pageSize: 10, thresholdBottom: 200,
+        onReachBottom: function (ctx) {
+            setTimeout(function () {
+                if (ctx.page > 4) { ctx.success([]); return; }
+                var p = pageData((ctx.page - 1) * 10 + 1, 10, '待处理');
+                box3a.insertAdjacentHTML('beforeend', p.html);
+                ctx.success(p.list);
+            }, 250);
+        }
+    });
+
+    d3b = melui.loadmore('#d3b', {
+        scrollTarget: 'self', height: 260, pageSize: 10, thresholdBottom: 200,
+        onReachBottom: function (ctx) {
+            setTimeout(function () {
+                if (ctx.page > 3) { ctx.success([]); return; }
+                var p = pageData((ctx.page - 1) * 10 + 1, 10, '已处理');
+                box3b.insertAdjacentHTML('beforeend', p.html);
+                ctx.success(p.list);
+            }, 250);
+        }
+    });
+
+    var tabBtns = d.querySelectorAll('.tabs .tab-btn');
+    for (var t = 0; t < tabBtns.length; t++) {
+        tabBtns[t].onclick = function () {
+            var key = this.getAttribute('data-tab');
+            for (var k = 0; k < tabBtns.length; k++) {
+                tabBtns[k].className = 'tab-btn' + (tabBtns[k] === this ? ' is-on' : '');
+            }
+            box3a.style.display = (key === 'a') ? '' : 'none';
+            box3b.style.display = (key === 'b') ? '' : 'none';
+            var inst = (key === 'a') ? d3a : d3b;
+            inst.check();   /* 切回来补判一次位置 */
+            hud(box3a.style.display === 'none' ? box3b : box3a, $('#h3'));
+        };
+    }
+
+    /* ---------- 04 触顶翻历史：先铺最后一屏，停在底部 ---------- */
+    box4.insertAdjacentHTML('beforeend', pageData(41, 10, '消息').html);
+
+    d4 = melui.loadmore('#d4', {
+        scrollTarget: 'self', height: 300,
+        mode: 'top', pagination: 'cursor', pageSize: 10,
+        thresholdTop: 120, initialCursor: 41,
+        onReachTop: function (ctx) {
+            setTimeout(function () {
+                var to = (ctx.cursor || 41) - 1;
+                if (to < 1) { ctx.success([]); return; }
+                var from = Math.max(1, to - 9);
+                var p = pageData(from, to - from + 1, '消息');
+                box4.insertAdjacentHTML('afterbegin', p.html);
+                ctx.success(p.list, { cursor: from });   /* 组件负责把滚动条下移同样的高度 */
+            }, 300);
+        }
+    });
+    box4.scrollTop = box4.scrollHeight;   /* 建完实例再停到底部 */
+
+    /* ---------- 05 下拉刷新：刷新后回到第 1 页 ---------- */
+    function fillFeed() {
+        clearItems(box5);
+        box5.insertAdjacentHTML('beforeend', pageData(1, 8, '动态').html);
+    }
+
+    d5 = melui.loadmore('#d5', {
+        scrollTarget: 'self', height: 320, pageSize: 8, thresholdBottom: 200,
+        pullRefresh: { enabled: true, offset: 60 },
+        onReachBottom: function (ctx) {
+            setTimeout(function () {
+                if (ctx.page > 4) { ctx.success([]); return; }
+                var p = pageData((ctx.page - 1) * 8 + 1, 8, '动态');
+                box5.insertAdjacentHTML('beforeend', p.html);
+                ctx.success(p.list);
+            }, 300);
+        },
+        onPullRefresh: function (ctx) {
+            setTimeout(function () {
+                fillFeed();
+                ctx.success(pageData(1, 8, '动态').list);   /* 刷新成功，页码回到 1 */
+            }, 300);
+        }
+    });
+
+    /* ---------- 06 调参台：改这三个参数要重建实例 ---------- */
+    var cfg6 = { th: 300, dl: 0, ps: 8 };
+
+    function build6() {
+        if (d6) { d6.destroy(); }
+        clearItems(box6);
+        box6.scrollTop = 0;
+        d6 = melui.loadmore('#d6', {
+            scrollTarget: 'self', height: 300,
+            pageSize: cfg6.ps, thresholdBottom: cfg6.th, delay: cfg6.dl,
+            onReachBottom: function (ctx) {
+                setTimeout(function () {
+                    if (ctx.page > 6) { ctx.success([]); return; }
+                    var p = pageData((ctx.page - 1) * cfg6.ps + 1, cfg6.ps, '参数');
+                    box6.insertAdjacentHTML('beforeend', p.html);
+                    ctx.success(p.list);
+                }, 300);
+            }
+        });
+        hud(box6, $('#h6'));
+    }
+    build6();
+
+    var rt = d.getElementById('r-th'), rd = d.getElementById('r-dl'), rp = d.getElementById('r-ps');
+    var vt = d.getElementById('v-th'), vd = d.getElementById('v-dl'), vp = d.getElementById('v-ps');
+    rt.oninput = function () { vt.innerHTML = this.value; cfg6.th = +this.value; build6(); };
+    rd.oninput = function () { vd.innerHTML = this.value; cfg6.dl = +this.value; build6(); };
+    rp.oninput = function () { vp.innerHTML = this.value; cfg6.ps = +this.value; build6(); };
+
+    /* ---------- HUD：直接读容器的真实数字 ---------- */
+    function hud(box, el) {
+        if (!box || !el) return;
+        var st = box.scrollTop, ch = box.clientHeight, sh = box.scrollHeight;
+        el.innerHTML = '距底部 <em>' + Math.max(0, sh - st - ch) + '</em>px' +
+            ' · 距顶部 <em>' + st + '</em>px' +
+            ' · 内容高 <em>' + sh + '</em>px' +
+            ' · 视口高 <em>' + ch + '</em>px';
+    }
+
+    setInterval(function () {
+        hud(box1, $('#h1'));
+        hud(box2, $('#h2'));
+        hud(box3a.style.display === 'none' ? box3b : box3a, $('#h3'));
+        hud(box4, $('#h4'));
+        hud(box5, $('#h5'));
+        hud(box6, $('#h6'));
+    }, 400);
+
+})(window, document);
+
+/* ---- 左树 + 右侧导航：跟随滚动高亮 ---- */
+(function (w, d) {
+    'use strict';
+    function $(s, r) { return (r || d).querySelector(s); }
+    function on(el, type, fn) {
+        if (el.addEventListener) el.addEventListener(type, fn, false);
+        else if (el.attachEvent) el.attachEvent('on' + type, fn);
+    }
+
+    var tree = $('.tree');
+    if (!tree) { return; }
+
+    var nodes = tree.querySelectorAll('.node');
+    var tLinks = tree.querySelectorAll('ul a');
+    var fLinks = d.querySelectorAll('#fnav a');
+    var entries = [], targets = [], j, id;
+
+    for (j = 0; j < tLinks.length; j++) {
+        id = (tLinks[j].getAttribute('href') || '').replace('#', '');
+        if (!id || !d.getElementById(id)) { continue; }
+        entries.push({ id: id, a: tLinks[j], li: tLinks[j].parentNode });
+        targets.push({ id: id, el: d.getElementById(id) });
+    }
+
+    function navId(v) {
+        if (v.indexOf('demo-') === 0) { return 's6'; }
+        if (/^s[1-9]/.test(v)) { return 's' + v.charAt(1); }
+        return v;
+    }
+
+    function markTree(v) {
+        var leaf = '', m;
+        for (m = 0; m < entries.length; m++) {
+            entries[m].li.className = entries[m].li.className.replace(/\s*is-on/g, '');
+            if (entries[m].id === v) {
+                entries[m].li.className = (entries[m].li.className + ' is-on').replace(/^\s+/, '');
+                leaf = v;
+            }
+        }
+        for (m = 0; m < nodes.length; m++) { nodes[m].className = nodes[m].className.replace(/\s*is-on/g, ''); }
+        if (leaf) {
+            var k = parseInt(navId(leaf).charAt(1), 10) - 1;
+            if (nodes[k]) { nodes[k].className += ' is-on'; }
+        }
+    }
+
+    function markNav(v) {
+        var g = navId(v), m;
+        for (m = 0; m < fLinks.length; m++) {
+            var href = (fLinks[m].getAttribute('href') || '').replace('#', '');
+            if (href === g) { fLinks[m].className = 'is-on'; }
+            else { fLinks[m].className = fLinks[m].className.replace(/\s*is-on/g, ''); }
+        }
+    }
+
+    function topOf(el) {
+        var y = 0;
+        while (el) { y += el.offsetTop; el = el.offsetParent; }
+        return y;
+    }
+
+    var lastSpy = 0;
+    function spy() {
+        var t = new Date().getTime();
+        if (t - lastSpy < 60) { return; }
+        lastSpy = t;
+        var scroll = w.pageYOffset || d.documentElement.scrollTop || d.body.scrollTop || 0;
+        var line = scroll + 120, best = targets.length ? targets[0].id : '', m;
+        for (m = 0; m < targets.length; m++) {
+            if (topOf(targets[m].el) <= line) { best = targets[m].id; }
+        }
+        if (best) { markTree(best); markNav(best); }
+    }
+
+    for (j = 0; j < entries.length; j++) {
+        entries[j].a.onclick = function () {
+            var v = (this.getAttribute('href') || '').replace('#', '');
+            markTree(v);
+            markNav(v);
+        };
+    }
+
+    on(w, 'scroll', spy);
+    spy();
+})(window, document);
+</script>
+</body>
+</html>
