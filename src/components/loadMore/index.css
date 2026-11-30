@@ -2,9 +2,9 @@
  * ────────────────────────────────────────────────────────────
  * @File      index.css
  * @Desc      MelUi 滚动加载组件样式（触底 / 触顶 / 下拉刷新）
- * @Version   v1.0.0
+ * @Version   v1.0.2
  * @Date      2026-11-27
- * @PubDate   2026-11-27
+ * @PubDate   2026-11-30 12:09:04
  * @Author    ChenMufeng
  * ────────────────────────────────────────────────────────────
  * 说明：
@@ -16,6 +16,12 @@
 
  .mel-loadmore {
     position: relative;
+}
+
+/* 拖动过程中高度每帧都在变，关掉过渡才不会“跟不上手指” */
+.mel-loadmore-pull.is-pulling {
+    -webkit-transition: none;
+    transition: none;
 }
 
 /* ============ 顶部下拉刷新 / 触顶加载：靠高度撑开 ============ */
@@ -30,6 +36,13 @@
     line-height: 40px;
     -webkit-transition: height .18s ease;
     transition: height .18s ease;
+}
+
+/* 触顶/触底的加载条是状态提示，不是手势动画：高度必须立即到位，
+   否则 scrollHeight 还在过渡中，位置补偿会算少，列表会往下跳一下 */
+.mel-loadmore-top {
+    -webkit-transition: none;
+    transition: none;
 }
 
 .mel-loadmore-pull.is-pulling,
@@ -55,7 +68,7 @@
     cursor: pointer;
 }
 
-.mel-loadmore-bottom.is-end .mel-loadmore-text,
+.mel-loadmore-bottom.is-finished .mel-loadmore-text,
 .mel-loadmore-top.is-finished .mel-loadmore-text {
     color: #c0c4cc;
 }

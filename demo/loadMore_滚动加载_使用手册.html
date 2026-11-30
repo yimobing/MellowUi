@@ -11,7 +11,7 @@
 <!--
   ────────────────────────────────────────────────────────────
   loadMore 滚动加载 · 使用手册
-  归属：demo/loadMore.html
+  归属：demo/loadMore_滚动加载_使用手册.html
   正式组件在 src/components/loadMore/（index.js + index.css）。
   本页直接引 ../src/components/loadMore/ 下的组件，第六节所有卡片跑的就是这个组件，
   下拉、加载、状态、位置补偿均由组件实现；页面只负责造数据与渲染条目。
@@ -132,6 +132,10 @@
         font-size: 11px; font-weight: 400; color: #409eff;
         border: 1px solid #b3d8ff; background: #ecf5ff; border-radius: 10px; padding: 0 8px;
     }
+    .page-frame {
+        display: block; width: 100%; height: 360px; border: 0;
+        border-top: 1px solid #e4e7ed; background: #fff;
+    }
     .demo-live { padding: 14px; background: #fff; }
     .demo-code {
         margin: 0; padding: 14px 16px; background: #282c34; color: #abb2bf;
@@ -139,6 +143,16 @@
         overflow-x: auto; border-top: 1px solid #ebeef5;
     }
     .demo-code code { background: none; color: inherit; padding: 0; }
+    .demo-try {
+        display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+        padding: 10px 14px; border-top: 1px solid #ebeef5; background: #fbfcfd;
+        font-size: 12px; color: #909399;
+    }
+    .demo-try a {
+        display: inline-flex; align-items: center; gap: 4px;
+        color: #409eff; text-decoration: none; font-size: 12px;
+    }
+    .demo-try a:hover { text-decoration: underline; }
 
     /* ============ 演示区（直接跑 src 里的组件） ============ */
     .ld-box { border: 1px solid #e4e7ed; border-radius: 6px; background: #fff; }
@@ -220,6 +234,7 @@
             <li><a href="#demo-4">04 触顶翻历史</a></li>
             <li><a href="#demo-5">05 下拉刷新</a></li>
             <li><a href="#demo-6">06 参数调参台</a></li>
+            <li><a href="#demo-7">07 整页滚动（window）</a></li>
         </ul>
     </div>
 </aside>
@@ -408,8 +423,8 @@ melui.loadmore({ el: '#list', pageSize: 10 })</code></pre>
     <table class="tbl">
         <tr><th style="width:150px">参数</th><th style="width:120px">类型</th><th style="width:100px">默认</th><th>说明</th></tr>
         <tr>
-            <td><code>thresholdBottom</code></td><td>Number</td><td><code>300</code></td>
-            <td>离底部还有多少像素就开始加载。填 1000 是"还有一屏就开始转圈"；填 0 是非要滚到最后一像素才加载，用户会先看到一段空白。<b>也不是越大越好</b>：太大时首屏不满就立刻连续触发。</td>
+            <td><code>thresholdBottom</code></td><td>Number</td><td><code>100</code></td>
+            <td>离底部还有多少像素就开始加载，默认 100px（大概两行的位置）。填 1000 是"还有一屏就开始转圈"；填 0 是非要滚到最后一像素才加载，用户会先看到一段空白。<b>不是越大越好</b>：容器只有 300 高时填 300，等于一进页面就贴着底。</td>
         </tr>
         <tr>
             <td><code>thresholdTop</code></td><td>Number</td><td><code>100</code></td>
@@ -562,7 +577,7 @@ ld = melui.loadmore({ el: '#list', pageSize: 20 });</code></pre>
     <p><b>改了参数没反应？</b>先看它是不是"需重建"的。<code>scrollTarget</code>、<code>mode</code>、<code>pagination</code>、<code>pageSize</code> 只在初始化时读一次，运行中改无效——要么 <code>reset()</code>，要么 <code>destroy()</code> 后重建。<code>thresholdBottom</code>、<code>delay</code>、<code>text</code> 这些可以 <code>setOptions()</code> 随时改。</p>
     <p><b><code>delay</code> 设了还是秒出？</b>检查三处：值是不是真的 > 0；业务回调是不是在 <code>delay</code> 之前就把数据渲染了；是不是改在了另一个实例上（多 tab 时最常见）。</p>
     <p><b><code>text</code> 改了不显示？</b>只覆盖你给的那几项，没给的仍是默认。另外 <code>finished</code> 和 <code>empty</code> 是两句不同的话，别只改一个就以为都变了。</p>
-    <p><b>阈值调大了反而一直转？</b>内容本身不满一屏，<code>autoFill</code> 在连续补页。看 <code>maxAutoFill</code> 是不是被调大了，或者后端每次只回一两条。</p>
+    <p><b>阈值调大了反而一直转？</b>首屏如果本来就滚不动，<code>autoFill</code> 会补页；首屏已经能滚起来时，组件不会因为阈值大就多要一页，要等用户真的往下滚才触发。看 <code>maxAutoFill</code> 是不是被调大了，或者后端每次只回一两条。</p>
 
     <h3 class="sub-t" id="s5-2"><span class="dot">·</span>5.2 交互类</h3>
     <p><b>下拉刷新完全没反应？</b>九成是同时传了 <code>onReachTop</code>。<code>pullRefresh.enabled</code> 和触顶加载互斥，构造时会抛错；如果你把错误吞掉了，表现就是"下拉没反应"。</p>
@@ -591,7 +606,7 @@ ld = melui.loadmore({ el: '#list', pageSize: 20 });</code></pre>
     scrollTarget: 'self',
     height: 300,
     pageSize: 10,
-    thresholdBottom: 300,
+    thresholdBottom: 100,
     onReachBottom: function (ctx) {
         fetchPage(ctx.page).then(function (res) {
             append(res.list);
@@ -599,12 +614,13 @@ ld = melui.loadmore({ el: '#list', pageSize: 20 });</code></pre>
         });
     }
 });</code></pre>
+        <div class="demo-try"><a href="loadMore-demo-admin.html" target="_blank" rel="noopener">打开完整演示页：后台订单列表 ↗</a><span>真实页面里滚面板，数据用本地假数据 + setTimeout 模拟。</span></div>
     </div>
 
     <h3 class="sub-t" id="demo-2"><span class="dot">·</span>02 局部滚动（固定高度的框）</h3>
     <p><b>和 01 的差别只有一个值</b>：<code>scrollTarget</code> 填 <code>'self'</code>，再给个 <code>height</code>。页面本身不动，只有框在滚，手机地址栏不会收起。</p>
     <div class="demo">
-        <div class="demo-h">框高 220px，离底部 120px 就开始加载<span class="tag">真组件</span></div>
+        <div class="demo-h">框高 220px，离底部 100px 就开始加载<span class="tag">真组件</span></div>
         <div class="demo-live">
             <div id="d2" class="ld-box"></div>
             <div class="ld-hud" id="h2"></div>
@@ -614,10 +630,11 @@ ld = melui.loadmore({ el: '#list', pageSize: 20 });</code></pre>
     scrollTarget: 'self',
     height: 220,            // 框多高；不写就按屏幕剩余高度自动算
     autoHeight: false,      // 明确用 height，就别让它自己算
-    thresholdBottom: 120,   // 离底部 120px 就开始加载
+    thresholdBottom: 100,   // 离底部 100px 就开始加载
     pageSize: 8,
     onReachBottom: fn
 });</code></pre>
+        <div class="demo-try"><a href="loadMore-demo-admin.html" target="_blank" rel="noopener">打开完整演示页：后台订单列表 ↗</a><span>切 tab 看两个实例各滚各的。</span></div>
     </div>
 
     <h3 class="sub-t" id="demo-3"><span class="dot">·</span>03 多 tab（每个面板一个实例）</h3>
@@ -640,6 +657,7 @@ var ldB = melui.loadmore({ el: '#paneB', scrollTarget: 'self', height: 260, onRe
 // 切 tab：只切显示，不重建实例
 tabA.onclick = function () { paneA.style.display = ''; paneB.style.display = 'none'; };
 tabB.onclick = function () { paneB.style.display = ''; paneA.style.display = 'none'; };</code></pre>
+        <div class="demo-try"><a href="loadMore-demo-admin.html" target="_blank" rel="noopener">打开完整演示页：多 tab 订单列表 ↗</a><span>两个 tab 各有各的页码和滚动位置。</span></div>
     </div>
     <div class="note">切回来那次补判是组件做的（<code>checkOnShow</code> 默认开）。没有它，用户切走时停在底部，切回来就再也不会加载——看起来像卡死。</div>
 
@@ -665,6 +683,7 @@ tabB.onclick = function () { paneB.style.display = ''; paneA.style.display = 'no
         });
     }
 });</code></pre>
+        <div class="demo-try"><a href="loadMore-demo-chat.html" target="_blank" rel="noopener">打开完整演示页：聊天记录 ↗</a><span>整页 window 滚动 + 固定底部输入栏，滚到顶部翻历史。</span></div>
     </div>
 
     <h3 class="sub-t" id="demo-5"><span class="dot">·</span>05 下拉刷新</h3>
@@ -688,6 +707,7 @@ tabB.onclick = function () { paneB.style.display = ''; paneA.style.display = 'no
         });
     }
 });</code></pre>
+        <div class="demo-try"><a href="loadMore-demo-news.html" target="_blank" rel="noopener">打开完整演示页：新闻流下拉刷新 ↗</a><span>整页 window 滚动，在页面顶部往下拽松手刷新。</span></div>
     </div>
 
     <h3 class="sub-t" id="demo-6"><span class="dot">·</span>06 参数调参台</h3>
@@ -696,7 +716,7 @@ tabB.onclick = function () { paneB.style.display = ''; paneA.style.display = 'no
         <div class="demo-h">阈值 / 延迟 / 每页条数，实时生效<span class="tag">真组件</span></div>
         <div class="demo-live">
             <div class="ctrl">
-                <label>离底多少触发 <b id="v-th">300</b>px<br><input type="range" id="r-th" min="0" max="800" step="20" value="300"></label>
+                <label>离底多少触发 <b id="v-th">100</b>px<br><input type="range" id="r-th" min="0" max="600" step="20" value="100"></label>
                 <label>调试延迟 <b id="v-dl">0</b>ms<br><input type="range" id="r-dl" min="0" max="1500" step="100" value="0"></label>
                 <label>每页条数 <b id="v-ps">8</b>条<br><input type="range" id="r-ps" min="2" max="20" step="1" value="8"></label>
             </div>
@@ -705,7 +725,7 @@ tabB.onclick = function () { paneB.style.display = ''; paneA.style.display = 'no
         </div>
 <pre class="demo-code"><code>// 调参台改的就是这三个参数，这四个（含 pageSize）需要重建实例
 var ld = melui.loadmore('#list', {
-    thresholdBottom: 300,   // 离底部多远开始加载
+    thresholdBottom: 100,   // 离底部多远开始加载
     delay: 0,               // 调试用：先转圈多久再取数，上线必须 0
     pageSize: 8             // 一次几条
 });
@@ -718,7 +738,31 @@ ld = melui.loadmore('#list', { thresholdBottom: 80, delay: 1200, pageSize: 4 });
         <b><code>delay</code> 拖到 1200，组件会先转圈 1.2 秒，之后才调业务回调；回调里再模拟 300ms 的"请求耗时"。</b>设 0 时，转圈时长就等于业务耗时。
     </div>
 
-    <p style="margin-top:36px;color:#909399;font-size:12px;">MelUi · loadMore 使用手册 · 第六节直接运行 src/components/loadMore 的组件，非另写的模拟内核。</p>
+    <h3 class="sub-t" id="demo-7"><span class="dot">·</span>07 整页滚动（window 模式）</h3>
+    <p>下面框里是一个独立的小页面，滚的是它自己的 <code>window</code>，不是固定高度的容器。列表只占页面中的一段，<b>滚到页面底部才会追加</b>；页面有多长，列表就能有多长。</p>
+    <div class="demo">
+        <div class="demo-h">这个框里滚的是 window，不是框<span class="tag">真组件</span></div>
+        <iframe id="d7" class="page-frame" title="window 模式演示"></iframe>
+        <div class="ld-hud">在框里把页面滚到底，看列表末尾的状态条；和 02 的局部滚动正好相反。</div>
+    </div>
+<pre class="demo-code"><code>melui.loadmore('#list', {
+    scrollTarget: 'window',   // 整页滚动：判断 window 的滚动位置，不是容器的 scrollTop
+    pageSize: 8,
+    thresholdBottom: 100,
+    onReachBottom: function (ctx) {
+        fetchPage(ctx.page).then(function (res) {
+            append(res.list);
+            ctx.success(res.list);
+        });
+    }
+});
+
+// window 模式下 height / autoHeight 不生效：不要给列表再套固定高度，
+// 页面滚动条就是它的滚动条；状态条仍然插在列表的头和尾。</code></pre>
+        <div class="demo-try"><a href="loadMore-demo-news.html" target="_blank" rel="noopener">打开完整演示页：整页新闻流 ↗</a><span>新页面里滚的是真正的 window，不是这个小框。</span></div>
+    </div>
+
+    <p style="margin-top:36px;color:#909399;font-size:12px;">MelUi · loadMore 使用手册 · 第六节直接运行 src/components/loadMore 的组件，非另写的模拟内核。卡片里的"打开完整演示页"会另开三个独立页面：新闻流、聊天、后台订单；三页分别默认 Promise / JQ Deferred / 回调，改各页顶部的 ASYNC 参数即可切换。</p>
 
 </div>
 </div>
@@ -762,7 +806,7 @@ ld = melui.loadmore('#list', { thresholdBottom: 80, delay: 1200, pageSize: 4 });
 
     /* ---------- 01 触底追加：一共 6 页，第 7 次返回空数组 ---------- */
     d1 = melui.loadmore('#d1', {
-        scrollTarget: 'self', height: 300, pageSize: 10, thresholdBottom: 300,
+        scrollTarget: 'self', height: 300, pageSize: 10, thresholdBottom: 100,
         onReachBottom: function (ctx) {
             setTimeout(function () {
                 if (ctx.page > 6) { ctx.success([]); return; }
@@ -776,7 +820,7 @@ ld = melui.loadmore('#list', { thresholdBottom: 80, delay: 1200, pageSize: 4 });
     /* ---------- 02 局部滚动：框更矮，阈值更小 ---------- */
     d2 = melui.loadmore('#d2', {
         scrollTarget: 'self', height: 220, autoHeight: false,
-        pageSize: 8, thresholdBottom: 120,
+        pageSize: 8, thresholdBottom: 100,
         onReachBottom: function (ctx) {
             setTimeout(function () {
                 if (ctx.page > 5) { ctx.success([]); return; }
@@ -789,7 +833,7 @@ ld = melui.loadmore('#list', { thresholdBottom: 80, delay: 1200, pageSize: 4 });
 
     /* ---------- 03 多 tab：两个实例各管一个面板 ---------- */
     d3a = melui.loadmore('#d3a', {
-        scrollTarget: 'self', height: 260, pageSize: 10, thresholdBottom: 200,
+        scrollTarget: 'self', height: 260, pageSize: 10, thresholdBottom: 100,
         onReachBottom: function (ctx) {
             setTimeout(function () {
                 if (ctx.page > 4) { ctx.success([]); return; }
@@ -801,7 +845,7 @@ ld = melui.loadmore('#list', { thresholdBottom: 80, delay: 1200, pageSize: 4 });
     });
 
     d3b = melui.loadmore('#d3b', {
-        scrollTarget: 'self', height: 260, pageSize: 10, thresholdBottom: 200,
+        scrollTarget: 'self', height: 260, pageSize: 10, thresholdBottom: 100,
         onReachBottom: function (ctx) {
             setTimeout(function () {
                 if (ctx.page > 3) { ctx.success([]); return; }
@@ -828,7 +872,9 @@ ld = melui.loadmore('#list', { thresholdBottom: 80, delay: 1200, pageSize: 4 });
     }
 
     /* ---------- 04 触顶翻历史：先铺最后一屏，停在底部 ---------- */
+    box4.style.height = '300px';
     box4.insertAdjacentHTML('beforeend', pageData(41, 10, '消息').html);
+    box4.scrollTop = box4.scrollHeight;   /* 先停到底部再建实例，避免初始化时正好在顶部触发一次加载 */
 
     d4 = melui.loadmore('#d4', {
         scrollTarget: 'self', height: 300,
@@ -845,7 +891,7 @@ ld = melui.loadmore('#list', { thresholdBottom: 80, delay: 1200, pageSize: 4 });
             }, 300);
         }
     });
-    box4.scrollTop = box4.scrollHeight;   /* 建完实例再停到底部 */
+    box4.scrollTop = box4.scrollHeight;   /* 组件落地高度后可能被夹，再补一次 */
 
     /* ---------- 05 下拉刷新：刷新后回到第 1 页 ---------- */
     function fillFeed() {
@@ -873,7 +919,7 @@ ld = melui.loadmore('#list', { thresholdBottom: 80, delay: 1200, pageSize: 4 });
     });
 
     /* ---------- 06 调参台：改这三个参数要重建实例 ---------- */
-    var cfg6 = { th: 300, dl: 0, ps: 8 };
+    var cfg6 = { th: 100, dl: 0, ps: 8 };
 
     function build6() {
         if (d6) { d6.destroy(); }
@@ -894,6 +940,60 @@ ld = melui.loadmore('#list', { thresholdBottom: 80, delay: 1200, pageSize: 4 });
         hud(box6, $('#h6'));
     }
     build6();
+
+    /* ---------- 07 整页滚动：iframe 里是一整个页面，滚的是它自己的 window ---------- */
+    function init7() {
+        var box = document.getElementById('list7');
+        function rows(start, n) {
+            var html = '', i;
+            for (i = 0; i < n; i++) {
+                html += '<div class="row">工单 第 ' + (start + i) + ' 条<b>1' + (i % 10) + ':0' + (i % 6) + '</b></div>';
+            }
+            return html;
+        }
+        box.innerHTML = rows(1, 8);
+        melui.loadmore(box, {
+            scrollTarget: 'window',
+            pageSize: 8,
+            thresholdBottom: 100,
+            onReachBottom: function (ctx) {
+                setTimeout(function () {
+                    if (ctx.page > 5) { ctx.success([]); return; }
+                    box.insertAdjacentHTML('beforeend', rows((ctx.page - 1) * 8 + 1, 8));
+                    ctx.success([1, 2, 3, 4, 5, 6, 7, 8]);
+                }, 300);
+            }
+        });
+    }
+
+    function build7() {
+        var frame = d.getElementById('d7');
+        if (!frame) { return; }
+        var doc = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document);
+        if (!doc) { return; }
+        doc.open();
+        doc.write(
+            '<!DOCTYPE html><html><head><meta charset="utf-8">' +
+            '<link rel="stylesheet" href="../src/components/loadMore/index.css">' +
+            '<style>' +
+            'html,body{margin:0;padding:0;background:#fff;}' +
+            'html{overscroll-behavior:contain;}' +
+            'body{font:13px/1.7 -apple-system,"Segoe UI","Microsoft YaHei",Arial,sans-serif;color:#303133;}' +
+            '.page-top{padding:14px 16px;border-bottom:1px solid #ebeef5;color:#909399;font-size:12px;}' +
+            '.row{padding:11px 16px;border-bottom:1px solid #f2f6fc;}' +
+            '.row b{float:right;color:#909399;font-weight:400;font-size:12px;}' +
+            '.page-foot{padding:26px 16px 36px;text-align:center;color:#c0c4cc;font-size:12px;}' +
+            '</style></head><body>' +
+            '<div class="page-top">这一整页是 iframe 里的独立 window；列表只是页面的一段。</div>' +
+            '<div id="list7"></div>' +
+            '<div class="page-foot">—— 页面底部 ——</div>' +
+            '<script src="../src/components/loadMore/index.js"><\/script>' +
+            '<script>(' + init7.toString() + ')();<\/script>' +
+            '</body></html>'
+        );
+        doc.close();
+    }
+    build7();
 
     var rt = d.getElementById('r-th'), rd = d.getElementById('r-dl'), rp = d.getElementById('r-ps');
     var vt = d.getElementById('v-th'), vd = d.getElementById('v-dl'), vp = d.getElementById('v-ps');

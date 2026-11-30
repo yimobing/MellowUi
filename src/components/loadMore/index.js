@@ -2,9 +2,9 @@
  * ────────────────────────────────────────────────────────────
  * @File      index.js
  * @Desc      MelUi 滚动加载组件：触底追加、触顶前插、顶部下拉刷新
- * @Version   v1.0.0
+ * @Version   v1.0.2
  * @Date      2026-11-27
- * @PubDate   2026-11-27
+ * @PubDate   2026-11-30 12:09:04
  * @Author    ChenMufeng
  * ────────────────────────────────────────────────────────────
  * 说明：
@@ -47,7 +47,7 @@
         startPage: 1,
         initialCursor: null,
         dedupeKey: null,
-        thresholdBottom: 300,
+        thresholdBottom: 100,
         thresholdTop: 100,
         autoFill: true,
         maxAutoFill: 3,
@@ -189,6 +189,10 @@
 
             if (!this.isWindow) {
                 var s = this.scroller.style;
+                if (!this._originStyle) {
+                    this._originStyle = { height: s.height, overflowY: s.overflowY, overflowX: s.overflowX, overflowAnchor: s.overflowAnchor };
+                }
+                s.overflowAnchor = 'none';
                 s.overflowY = 'auto';
                 s.overflowX = 'hidden';
                 if (s.webkitOverflowScrolling == null || s.webkitOverflowScrolling === '') {
@@ -260,9 +264,14 @@
 
             var self = this;
             this._bottomClick = function () {
-                if (self.st.bottom.state === 'error') { self.st.bottom.state = 'idle'; self._render('bottom'); self.check(); }
+                if (self.st.bottom.state === 'error') { self._auto = 0; self.st.bottom.state = 'idle'; self._render('bottom'); self.check(); }
             };
             on(this.bottom, 'click', this._bottomClick);
+
+            this._topClick = function () {
+                if (self.st.top.state === 'error') { self._auto = 0; self.st.top.state = 'idle'; self._render('top'); self.check(); }
+            };
+            on(this.topBar, 'click', this._topClick);
         },
 
         _bind: function () {
@@ -310,6 +319,7 @@
             off(window, 'resize', this._onResize);
             off(document, 'visibilitychange', this._onShowCheck);
             if (this._watchTimer) { clearInterval(this._watchTimer); this._watchTimer = null; }
+            if (this._scrollTimer) { clearInterval(this._scrollTimer); this._scrollTimer = null; }
 
             if (this._onStart) {
                 off(this._startTarget, 'touchstart', this._onStart);
@@ -322,6 +332,16 @@
             }
             if (this._touchReset) { off(this.scroller, 'touchstart', this._touchReset); }
             if (this._bottomClick) { off(this.bottom, 'click', this._bottomClick); }
+            if (this._topClick) { off(this.topBar, 'click', this._topClick); }
+
+            /* 销毁后把容器还回去，别把 height / overflow 留在业务元素上 */
+            if (!this.isWindow && this._originStyle) {
+                var os = this._originStyle;
+                this.scroller.style.height = os.height;
+                this.scroller.style.overflowY = os.overflowY;
+                this.scroller.style.overflowX = os.overflowX;
+                this.scroller.style.overflowAnchor = os.overflowAnchor;
+            }
 
             var nodes = [this.pull, this.topBar, this.empty, this.bottom];
             for (var i = 0; i < nodes.length; i++) {
@@ -393,7 +413,8 @@
             if (o.mode !== 'top' &&
                 this.st.bottom.state !== 'error' &&
                 !this.st.bottom.busy && !this.st.bottom.end && !this.st.bottom.locked &&
-                st + ch + o.thresholdBottom >= sh) {
+                st + ch + o.thresholdBottom >= sh &&
+                (st > 0 || sh <= ch + 1)) {
                 this.load('bottom', true);
                 return this;
             }
@@ -436,16 +457,24 @@
             s._sh0 = this._scrollH();
             s._st0 = this._scrollTop();
 
+            var self = this;
             var ctx = this._ctx(pos);
             this._setState(pos, 'loading');
+            this._render(pos);          /* 先出加载条，再等业务回话 */
+            if (pos === 'top') {
+                var grow = this._scrollH() - s._sh0;
+                if (grow > 0) { this.scrollTo(this._scrollTop() + grow); }
+            }
 
             var delay = this.o.delay;
             if (delay > 0) {
                 setTimeout(function () {
                     if (ctx.attempt !== s.attempt || !s.busy) { return; }
+                    s._sh1 = self._scrollH();
                     cb.call(null, ctx);
                 }, delay);
             } else {
+                s._sh1 = this._scrollH();
                 cb.call(null, ctx);
             }
             return this;
@@ -496,14 +525,9 @@
             else if (o.finishWhenShortPage) { hasMore = rawCount >= o.pageSize; }
             else { hasMore = rawCount > 0; }
 
-            /* 触顶插数据会让内容变高，把滚动条往下挪同样的高度，视觉上不跳 */
-            if (pos === 'top' && typeof s._sh0 === 'number') {
-                var delta = this._scrollH() - s._sh0;
-                if (delta > 0) { this.scrollTo(s._st0 + delta); }
-            }
 
             if (!hasMore) {
-                if (rawCount === 0 && ctx.page === o.startPage) { this._setState(pos, 'empty'); }
+                if (rawCount === 0 && !this._hasContent()) { this._setState(pos, 'empty'); }
                 else { this._setState(pos, 'finished'); }
             } else {
                 this._setState(pos, 'idle');
@@ -516,6 +540,13 @@
 
             this._render(pos);
             this._renderEmpty();
+
+            /* 触顶插数据会让内容变高，把滚动条往下挪同样的高度，视觉上不跳。
+               必须等加载条收起、终态渲染完再量高度，否则会把那 40px 加载条算进去。 */
+            if (pos === 'top' && typeof s._sh1 === 'number') {
+                var delta = this._scrollH() - s._sh1;
+                if (delta) { this.scrollTo(this._scrollTop() + delta); }
+            }
 
             if (hasMore) {
                 var self = this;
@@ -577,10 +608,13 @@
         },
 
         _anchor: function () {
-            if (this.pull.parentNode !== this.root) { this.root.appendChild(this.pull); }
-            if (this.topBar.parentNode !== this.root) { this.root.appendChild(this.topBar); }
-            if (this.empty.parentNode !== this.root) { this.root.appendChild(this.empty); }
-            if (this.bottom.parentNode !== this.root) { this.root.appendChild(this.bottom); }
+            var root = this.root;
+            /* 业务随时可能 append / prepend，这里每次都把三条杠钉回原位：
+               下拉条和触顶条在最前，空态次之，底部条永远最后一个 */
+            if (root.firstChild !== this.pull) { root.insertBefore(this.pull, root.firstChild); }
+            if (this.pull.nextSibling !== this.topBar) { root.insertBefore(this.topBar, this.pull.nextSibling); }
+            if (this.topBar.nextSibling !== this.empty) { root.insertBefore(this.empty, this.topBar.nextSibling); }
+            if (root.lastChild !== this.bottom) { root.appendChild(this.bottom); }
         },
 
         _render: function (pos) {
@@ -603,6 +637,10 @@
             }
 
             if (this.o.mode === 'top') { return; }
+            if (s.state === 'empty') {          /* 空态由上方整块占位表达，底部条不再重复一遍 */
+                this.bottom.style.display = 'none';
+                return;
+            }
             this.bottom.style.display = '';
             this.bottom.className = 'mel-loadmore-bottom is-' + s.state;
             this.bottom.innerHTML = this._inner('bottom', s.state);
@@ -667,7 +705,9 @@
             else { h = off * 1.5 + (dy - off * 2) * (d[2] == null ? 0.2 : d[2]); }
 
             this._drag.dy = dy;
-            this.pull.style.height = Math.round(h) + 'px';
+            h = Math.round(h);
+            this.pull.style.height = h + 'px';
+            this.pull.style.lineHeight = h + 'px';
             this.pull.className = 'mel-loadmore-pull is-pulling';
             this.pull.innerHTML = '<span class="mel-loadmore-text">' +
                 (dy > off ? this._t('release', 'bottom') : this._t('pull', 'bottom')) + '</span>';
@@ -683,6 +723,7 @@
 
         _collapsePull: function () {
             this.pull.style.height = '0px';
+            this.pull.style.lineHeight = '40px';
             this.pull.innerHTML = '<span class="mel-loadmore-spin"></span><span class="mel-loadmore-text"></span>';
         },
 
@@ -697,6 +738,7 @@
             this.st.top.attempt++;
             this.st.bottom.attempt++;
             this.pull.style.height = '40px';
+            this.pull.style.lineHeight = '40px';
             this.pull.className = 'mel-loadmore-pull is-refreshing';
             this.pull.innerHTML = '<span class="mel-loadmore-spin"></span><span class="mel-loadmore-text">' +
                 this._t('refreshing', 'bottom') + '</span>';
@@ -728,7 +770,8 @@
 
             if (ok) {
                 /* 刷新成功：游标回到起点，底部状态复位，等业务自己清空列表 */
-                this.st.bottom.page = this.o.startPage - 1;
+                /* 刷新拿到了数据就是第一页；拿到空数组说明连第一页都没有，下次仍旧从第一页要 */
+                this.st.bottom.page = (isArr(list) && list.length) ? this.o.startPage : (this.o.startPage - 1);
                 this.st.bottom.cursor = this.o.initialCursor;
                 this.st.bottom.end = false;
                 this.st.top.page = this.o.startPage - 1;
@@ -796,11 +839,13 @@
             y = Math.max(0, y || 0);
             if (animate && !this.isWindow) {
                 var steps = 10, i = 0;
+                if (this._scrollTimer) { clearInterval(this._scrollTimer); }
                 var timer = setInterval(function () {
                     i++;
                     self.scroller.scrollTop = from + (y - from) * i / steps;
-                    if (i >= steps) { clearInterval(timer); }
+                    if (i >= steps) { clearInterval(timer); self._scrollTimer = null; }
                 }, 16);
+                this._scrollTimer = timer;
                 return this;
             }
             if (this.isWindow) { window.scrollTo(0, y); }

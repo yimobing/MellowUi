@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>loadMore 演示 · 后台订单</title>
+<link rel="stylesheet" href="../src/components/loadMore/index.css">
+<style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body { background: #f2f4f8; color: #333; font: 14px/1.6 -apple-system, "Microsoft YaHei", Arial, sans-serif; }
+    .header { height: 44px; line-height: 44px; background: #fff; border-bottom: 1px solid #ddd; text-align: center; }
+    .header h1 { margin: 0; font-size: 17px; font-weight: 500; }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 16px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .tabs button { padding: 6px 16px; border: 1px solid #dcdfe6; border-radius: 4px; background: #fff; color: #606266; font: inherit; cursor: pointer; }
+    .tabs button.on { border-color: #409eff; background: #ecf5ff; color: #409eff; }
+    .panel { background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.05); overflow: hidden; }
+    .order { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #f2f4f8; }
+    .main { flex: 1; min-width: 0; }
+    .no { color: #999; font-size: 12px; font-family: Consolas, Menlo, monospace; }
+    .name { margin-top: 2px; }
+    .amt { flex: 0 0 100px; text-align: right; color: #f56c6c; }
+    .st { flex: 0 0 72px; text-align: right; color: #909399; font-size: 12px; }
+    .st.done { color: #67c23a; }
+</style>
+</head>
+<body>
+
+<div class="header"><h1>后台订单列表</h1></div>
+<div class="wrap">
+    <div class="tabs">
+        <button class="on" data-tab="pend">待处理</button>
+        <button data-tab="done">已完成</button>
+    </div>
+    <section class="panel" id="panePend"></section>
+    <section class="panel" id="paneDone" style="display:none"></section>
+</div>
+
+<script src="https://cdn.bootcdn.net/ajax/libs/jquery/1.8.3/jquery.min.js"></script>
+<script src="../src/components/loadMore/index.js"></script>
+<script>
+$(function () {
+    /* 改这一处即可：promise / deferred / callback */
+    var ASYNC = 'callback';
+    var SIZE = 8;
+    var NAMES = ['陈先生', '林女士', '王先生', '许女士', '黄先生', '吴女士', '周先生'];
+
+    function makeOrders(tab) {
+        var list = [];
+        for (var i = 1; i <= 20; i++) {
+            list.push({
+                no: 'DD20261130' + ('000' + i).slice(-4),
+                name: NAMES[(i - 1) % NAMES.length] + ' · ' + (tab === 'done' ? '已完成订单' : '待处理订单'),
+                amount: '¥' + (68 + (i * 37) % 900) + '.00',
+                status: tab === 'done' ? '已完成' : '待处理',
+                time: '11-30 ' + (8 + i % 10) + ':' + (10 + i % 50)
+            });
+        }
+        return list;
+    }
+
+    var DATA = { pend: makeOrders('pend'), done: makeOrders('done') };
+
+    /* 三种取数形态由 mode 参数决定 */
+    function getOrders(page, tab, mode, done) {
+        var list = DATA[tab].slice((page - 1) * SIZE, page * SIZE);
+        var later = function (fn) { setTimeout(fn, 500); };
+
+        if (mode === 'deferred') {
+            var d = $.Deferred();
+            later(function () { d.resolve(list); });
+            return d.promise();
+        }
+        if (mode === 'callback') {
+            later(function () { done(list); });
+            return;
+        }
+        return new Promise(function (resolve) {
+            later(function () { resolve(list); });
+        });
+    }
+
+    function render(box, list) {
+        $.each(list, function (i, it) {
+            box.append(
+                '<div class="order">' +
+                    '<div class="main"><div class="no">' + it.no + ' · ' + it.time + '</div>' +
+                    '<div class="name">' + it.name + '</div></div>' +
+                    '<div class="amt">' + it.amount + '</div>' +
+                    '<div class="st' + (it.status === '已完成' ? ' done' : '') + '">' + it.status + '</div>' +
+                '</div>'
+            );
+        });
+    }
+
+    function makeInstance(tab, selector) {
+        var $box = $(selector);
+        return melui.loadmore(selector, {
+            scrollTarget: 'self',
+            height: 380,
+            pageSize: SIZE,
+            thresholdBottom: 80,
+            onReachBottom: function (ctx) {
+                var finish = function (list) {
+                    render($box, list);
+                    ctx.success(list);
+                };
+                var ret = getOrders(ctx.page, tab, ASYNC, finish);
+                if (ret && ret.then) { ret.then(finish, ctx.fail); }
+            }
+        });
+    }
+
+    /* 两个 tab 两个实例，各管各的页码和滚动位置 */
+    var instPend = makeInstance('pend', '#panePend');
+    var instDone = makeInstance('done', '#paneDone');
+
+    $('.tabs button').on('click', function () {
+        var tab = $(this).attr('data-tab');
+        $('.tabs button').removeClass('on');
+        $(this).addClass('on');
+        $('#panePend').toggle(tab === 'pend');
+        $('#paneDone').toggle(tab === 'done');
+        (tab === 'pend' ? instPend : instDone).check();
+    });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>loadMore 演示 · 聊天记录</title>
+<link rel="stylesheet" href="../src/components/loadMore/index.css">
+<style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    html { overflow-anchor: none; } /* window 模式下关掉浏览器自带锚定，位置交给组件补 */
+    body { padding-bottom: 70px; background: #eef1f6; color: #333; font: 14px/1.6 -apple-system, "Microsoft YaHei", Arial, sans-serif; }
+    .header { position: sticky; top: 0; z-index: 10; height: 44px; line-height: 44px; background: #fff; border-bottom: 1px solid #ddd; text-align: center; }
+    .header h1 { margin: 0; font-size: 17px; font-weight: 500; }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 16px 14px 20px; }
+    .msg { display: flex; gap: 10px; margin-bottom: 14px; align-items: flex-start; }
+    .avatar { flex: 0 0 34px; height: 34px; border-radius: 50%; background: #cfd9e8; color: #fff; font-size: 12px; text-align: center; line-height: 34px; }
+    .body { max-width: 70%; }
+    .name { margin-bottom: 4px; color: #9aa4b5; font-size: 12px; }
+    .text { padding: 10px 12px; border-radius: 4px 12px 12px 12px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.04); word-break: break-word; }
+    .msg.me { flex-direction: row-reverse; }
+    .msg.me .body { text-align: right; }
+    .msg.me .text { border-radius: 12px 4px 12px 12px; background: #d8ecff; }
+    .msg.me .avatar { background: #8fb8e8; }
+    .foot { padding: 16px 0; text-align: center; color: #b6bdc9; font-size: 12px; }
+    .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; gap: 10px; padding: 10px 14px; background: #fff; border-top: 1px solid #ddd; }
+    .bar input { flex: 1; height: 36px; padding: 0 14px; border: 1px solid #dcdfe6; border-radius: 18px; font: inherit; outline: none; }
+    .bar button { height: 36px; padding: 0 18px; border: 0; border-radius: 18px; background: #409eff; color: #fff; font: inherit; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<div class="header"><h1>产品讨论（群聊）</h1></div>
+<div class="wrap">
+    <div id="chatList"></div>
+    <div class="foot" id="foot">滚到顶部加载更早的消息</div>
+</div>
+
+<div class="bar">
+    <input id="msgInput" type="text" placeholder="输入一条消息，回车发送…">
+    <button id="sendBtn">发送</button>
+</div>
+
+<script src="https://cdn.bootcdn.net/ajax/libs/jquery/1.8.3/jquery.min.js"></script>
+<script src="../src/components/loadMore/index.js"></script>
+<script>
+$(function () {
+    /* 改这一处即可：promise / deferred / callback */
+    var ASYNC = 'deferred';
+    var SIZE = 10;
+    var TEXTS = [
+        '这个方案我看过了，整体没问题。',
+        '接口今天能联调吗？我这边先把页面搭起来。',
+        '刚测了一下，触顶翻历史的位置没有跳，挺稳。',
+        '下午三点开个短会，十分钟就行。',
+        '那条数据我补上，稍后发你。',
+        '先按这个版本上线，后面再优化。',
+        '收到，我改完自测一遍再提交。',
+        '列表到底部的时候记得看下状态条。',
+        '这个 tab 切回来还能继续加载，没问题。',
+        '好，那我先撤了，有事群里说。'
+    ];
+    var MSGS = [];
+    for (var i = 1; i <= 40; i++) {
+        MSGS.push({
+            id: i,
+            me: i % 3 === 0,
+            text: TEXTS[(i - 1) % TEXTS.length],
+            time: '10:' + (i < 10 ? '0' + i : i)
+        });
+    }
+
+    function html(m) {
+        return '<div class="msg' + (m.me ? ' me' : '') + '">' +
+            '<div class="avatar">' + (m.me ? '我' : '林') + '</div>' +
+            '<div class="body"><div class="name">' + (m.me ? '我' : '林小满') + ' · ' + m.time + '</div>' +
+            '<div class="text">' + m.text + '</div></div>' +
+        '</div>';
+    }
+
+    /* 三种取数形态由 mode 参数决定 */
+    function getHistory(cursor, mode, done) {
+        var from = Math.max(1, cursor - SIZE);
+        var res = {
+            list: cursor <= 1 ? [] : MSGS.slice(from - 1, cursor - 1),
+            nextCursor: from
+        };
+        var later = function (fn) { setTimeout(fn, 500); };
+
+        if (mode === 'deferred') {
+            var d = $.Deferred();
+            later(function () { d.resolve(res); });
+            return d.promise();
+        }
+        if (mode === 'callback') {
+            later(function () { done(res); });
+            return;
+        }
+        return new Promise(function (resolve) {
+            later(function () { resolve(res); });
+        });
+    }
+
+    /* 首屏先放最近 20 条，再把页面停到底部，最后建实例 */
+    $('#chatList').html($.map(MSGS.slice(20), html).join(''));
+    $(window).scrollTop($(document).height());
+
+    melui.loadmore('#chatList', {
+        scrollTarget: 'window',
+        mode: 'top',
+        pagination: 'cursor',
+        pageSize: SIZE,
+        thresholdTop: 100,
+        initialCursor: 21,
+        onReachTop: function (ctx) {
+            var finish = function (res) {
+                if (!res.list.length) { ctx.success([]); return; }
+                $('#chatList').prepend($.map(res.list, html).join(''));
+                ctx.success(res.list, { cursor: res.nextCursor });
+            };
+            var ret = getHistory(ctx.cursor, ASYNC, finish);
+            if (ret && ret.then) { ret.then(finish, ctx.fail); }
+        }
+    });
+
+    var nextId = 41;
+    function send() {
+        var text = $('#msgInput').val().replace(/^\s+|\s+$/g, '');
+        if (!text) { return; }
+        var m = { id: nextId++, me: true, text: text, time: '刚刚' };
+        $('#chatList').append(html(m));
+        $('#msgInput').val('');
+        $('#foot').text('当前共 ' + $('#chatList .msg').length + ' 条消息');
+        $(window).scrollTop($(document).height());
+    }
+    $('#sendBtn').on('click', send);
+    $('#msgInput').on('keydown', function (e) { if (e.which === 13) { send(); } });
+});
+</script>
+</body>
+</html>
